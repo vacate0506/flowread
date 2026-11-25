@@ -15,3 +15,6 @@ coverage/
 # Local cargo mirror config
 .cargo/
 /.idea/
+
+# Local build helpers (CMake shim / nuget)
+.tools/
