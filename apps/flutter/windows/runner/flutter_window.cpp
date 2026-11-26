@@ -51,6 +51,15 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // Keep the three-pane layout usable at the smallest supported desktop size.
+  if (message == WM_GETMINMAXINFO) {
+    auto* info = reinterpret_cast<MINMAXINFO*>(lparam);
+    const double scale = static_cast<double>(GetDpiForWindow(hwnd)) / 96.0;
+    info->ptMinTrackSize.x = static_cast<LONG>(1080 * scale);
+    info->ptMinTrackSize.y = static_cast<LONG>(720 * scale);
+    return 0;
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

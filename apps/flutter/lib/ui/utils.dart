@@ -24,9 +24,7 @@ String dateHeading(int milliseconds) {
   final difference = today.difference(day).inDays;
   if (difference <= 0) return '今天';
   if (difference == 1) return '昨天';
-  if (difference < 7) return '$difference 天前';
-  if (date.year == now.year) return '${date.month}月${date.day}日';
-  return '${date.year}年${date.month}月${date.day}日';
+  return '更早';
 }
 
 String readingTime(Article article) {
@@ -87,5 +85,8 @@ String languageLabel(String code) => switch (code) {
   'en' => 'English',
   'ja' => '日本語',
   'ko' => '한국어',
+  'fr' => 'Français',
+  'de' => 'Deutsch',
+  'es' => 'Español',
   _ => code,
 };

@@ -46,9 +46,7 @@ class AppIconButton extends StatelessWidget {
           child: Icon(
             icon,
             size: size,
-            color: active
-                ? flowOrange
-                : (dark ? const Color(0xFFBDB6AB) : const Color(0xFF6B655D)),
+            color: active ? flowOrange : (dark ? flowNightMuted : flowMuted),
           ),
         ),
       ),
@@ -119,17 +117,14 @@ class BrandMark extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFF7A28), flowOrange],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(size * 0.28),
+        color: flowOrange,
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
       ),
       child: Icon(
         Icons.rss_feed_rounded,
-        color: Colors.white,
-        size: size * 0.56,
+        color: const Color(0xFFFFF8ED),
+        size: size * 0.52,
       ),
     );
   }
@@ -192,16 +187,16 @@ class _ToastCard extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(maxWidth: 460),
         margin: const EdgeInsets.symmetric(horizontal: 16),
-        padding: const EdgeInsets.fromLTRB(12, 9, 8, 9),
+        padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
         decoration: BoxDecoration(
-          color: dark ? const Color(0xFF26231F) : Colors.white,
-          borderRadius: BorderRadius.circular(11),
-          border: Border.all(color: dark ? const Color(0xFF3A352F) : flowLine),
+          color: dark ? const Color(0xFF202A22) : flowRaised,
+          borderRadius: BorderRadius.circular(3),
+          border: Border.all(color: dark ? const Color(0xFF41463A) : flowLine),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: dark ? 0.3 : 0.08),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
+              color: Colors.black.withValues(alpha: dark ? 0.3 : 0.06),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
@@ -214,7 +209,7 @@ class _ToastCard extends StatelessWidget {
               child: Text(
                 toast.message,
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: 14,
                   fontWeight: FontWeight.w500,
                   color: dark
                       ? const Color(0xFFF2EEE7)
@@ -225,14 +220,6 @@ class _ToastCard extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
-            ),
-            const SizedBox(width: 4),
-            AppIconButton(
-              icon: Icons.close_rounded,
-              tooltip: '关闭',
-              size: 14,
-              padding: 4,
-              onPressed: () => context.read<AppState>().dismissToast(toast.id),
             ),
           ],
         ),
@@ -276,7 +263,11 @@ Future<bool> showConfirm(
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              style: serifStyle(
+                size: 18,
+                weight: FontWeight.w600,
+                color: inkOf(context),
+              ),
             ),
           ),
           AppIconButton(
@@ -288,7 +279,7 @@ Future<bool> showConfirm(
       ),
       content: Text(
         message,
-        style: const TextStyle(fontSize: 13.5, height: 1.6),
+        style: const TextStyle(fontSize: 14, height: 1.6),
       ),
       actions: [
         TextButton(
@@ -388,7 +379,7 @@ class SectionCard extends StatelessWidget {
                       Text(
                         title,
                         style: const TextStyle(
-                          fontSize: 13.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -442,7 +433,7 @@ class FieldRow extends StatelessWidget {
             Text(
               label,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -508,7 +499,7 @@ class Pill extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 10,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
               color: dark ? tone.withValues(alpha: 0.95) : tone,
             ),
@@ -538,7 +529,7 @@ void showFlowSheet(
             maxHeight: MediaQuery.sizeOf(context).height * 0.84,
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(3),
             child: child,
           ),
         ),
@@ -552,7 +543,7 @@ void showFlowSheet(
       builder: (context) => FractionallySizedBox(
         heightFactor: 0.88,
         child: ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
           child: child,
         ),
       ),

@@ -7,6 +7,7 @@ import '../l10n/localized_text.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_state.dart';
+import '../core/feed_errors.dart';
 import '../models.dart';
 import 'feed_dialogs.dart';
 import 'theme.dart';
@@ -26,8 +27,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
   bool _reorder = false;
   bool _importingOpml = false;
 
-  // Touch drag conflicts with scrolling and the Android back gesture; the
-  // Tauri app disabled feed reordering there for the same reason.
+  // Touch drag conflicts with scrolling and the Android back gesture.
   bool get _reorderSupported => !Platform.isAndroid;
 
   Future<void> _deleteSelected() async {
@@ -174,13 +174,13 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
     }
 
     return Container(
-      color: dark ? const Color(0xFF1B1916) : flowPaper,
+      color: Theme.of(context).scaffoldBackgroundColor,
       child: Stack(
         children: [
           Column(
             children: [
               Container(
-                height: 56,
+                height: 52,
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 decoration: BoxDecoration(
                   border: Border(
@@ -197,14 +197,23 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                     const SizedBox(width: 2),
                     Text(
                       '订阅源',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                      style: serifStyle(
+                        size: 23,
+                        weight: FontWeight.w600,
+                        letterSpacing: -0.3,
                         color: Theme.of(context).textTheme.bodyLarge?.color,
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Pill(label: '${state.feeds.length} 个', color: flowOrange),
+                    Text(
+                      '${state.feeds.length}',
+                      style: monoStyle(
+                        size: 9.5,
+                        weight: FontWeight.w600,
+                        color: flowOrange,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
                     const Spacer(),
                     AppIconButton(
                       icon: Icons.create_new_folder_outlined,
@@ -246,7 +255,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                     Expanded(
                       child: TextField(
                         onChanged: (value) => setState(() => _query = value),
-                        style: const TextStyle(fontSize: 12.5),
+                        style: const TextStyle(fontSize: 13),
                         decoration: InputDecoration(
                           hintText: '搜索订阅源',
                           prefixIcon: const Icon(
@@ -258,9 +267,9 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                             horizontal: 12,
                             vertical: 9,
                           ),
-                          fillColor: dark
-                              ? const Color(0xFF27231E)
-                              : Colors.white,
+                          fillColor: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerLow,
                         ),
                       ),
                     ),
@@ -284,7 +293,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                           }),
                           title: Text(
                             all ? '取消全选' : '全选',
-                            style: const TextStyle(fontSize: 11.5),
+                            style: const TextStyle(fontSize: 14),
                           ),
                         ),
                       ),
@@ -357,15 +366,11 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                   margin: const EdgeInsets.symmetric(horizontal: 18),
                   padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
                   decoration: BoxDecoration(
-                    color: dark ? const Color(0xFF26231F) : flowInk,
-                    borderRadius: BorderRadius.circular(13),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.24),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
+                    color: dark ? const Color(0xFF202A22) : flowPine,
+                    borderRadius: BorderRadius.circular(3),
+                    border: Border.all(
+                      color: dark ? const Color(0xFF41463A) : flowRailLine,
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -373,7 +378,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                         '已选 ${_selected.length} 个',
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 12.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -382,10 +387,7 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                         onPressed: () => setState(_selected.clear),
                         child: const Text(
                           '清空',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 11.5,
-                          ),
+                          style: TextStyle(color: Colors.white70, fontSize: 14),
                         ),
                       ),
                       OutlinedButton(
@@ -393,12 +395,12 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.white,
                           side: const BorderSide(color: Colors.white24),
-                          minimumSize: const Size(0, 34),
+                          minimumSize: const Size(0, 30),
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                         ),
                         child: const Text(
                           '移动订阅',
-                          style: TextStyle(fontSize: 11.5),
+                          style: TextStyle(fontSize: 14),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -406,12 +408,12 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                         onPressed: _deleteSelected,
                         style: FilledButton.styleFrom(
                           backgroundColor: const Color(0xFFD4553D),
-                          minimumSize: const Size(0, 34),
+                          minimumSize: const Size(0, 30),
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                         ),
                         child: const Text(
                           '取消订阅',
-                          style: TextStyle(fontSize: 11.5),
+                          style: TextStyle(fontSize: 14),
                         ),
                       ),
                     ],
@@ -443,20 +445,24 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                 folder == null
                     ? Icons.inbox_outlined
                     : Icons.folder_open_outlined,
-                size: 15,
-                color: flowMuted,
+                size: 14,
+                color: mutedOf(context),
               ),
               const SizedBox(width: 6),
               Text(
                 title,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.2,
+                style: monoStyle(
+                  size: 9.5,
+                  weight: FontWeight.w600,
+                  color: mutedOf(context),
+                  letterSpacing: 0.8,
                 ),
               ),
               const SizedBox(width: 6),
-              Text('${feeds.length}', style: mutedStyle(context, size: 10.5)),
+              Text(
+                '${feeds.length}',
+                style: monoStyle(size: 9.5, color: mutedOf(context)),
+              ),
               const Spacer(),
               if (folder != null)
                 PopupMenuButton<String>(
@@ -487,12 +493,12 @@ class _SubscriptionsPageState extends State<SubscriptionsPage> {
                     PopupMenuItem(
                       value: 'rename',
                       height: 40,
-                      child: Text('重命名', style: TextStyle(fontSize: 12)),
+                      child: Text('重命名', style: TextStyle(fontSize: 14)),
                     ),
                     PopupMenuItem(
                       value: 'delete',
                       height: 40,
-                      child: Text('删除分组', style: TextStyle(fontSize: 12)),
+                      child: Text('删除分组', style: TextStyle(fontSize: 14)),
                     ),
                   ],
                 ),
@@ -568,7 +574,6 @@ class _FeedRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final state = context.watch<AppState>();
     final unread = state.articles
         .where((article) => article.feedId == feed.id && !article.read)
@@ -577,12 +582,17 @@ class _FeedRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 2),
       decoration: BoxDecoration(
         color: selected
-            ? flowOrange.withValues(alpha: 0.08)
+            ? flowOrange.withValues(alpha: 0.07)
             : Colors.transparent,
-        borderRadius: BorderRadius.circular(9),
+        border: Border(
+          left: BorderSide(
+            color: selected ? flowOrange : Colors.transparent,
+            width: 2,
+          ),
+        ),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(2),
         onTap: onOpen,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(4, 7, 4, 7),
@@ -597,7 +607,7 @@ class _FeedRow extends StatelessWidget {
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
               ),
-              FeedGlyph(feed: feed, size: 26, radius: 7),
+              FeedGlyph(feed: feed, size: 24, radius: 3),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -610,9 +620,13 @@ class _FeedRow extends StatelessWidget {
                             feed.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12.5,
+                            style: TextStyle(
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
+                              color: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.color,
                             ),
                           ),
                         ),
@@ -620,16 +634,16 @@ class _FeedRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 1),
                     Text(
-                      feed.lastError ??
+                      storedFeedErrorMessage(feed.lastError) ??
                           Uri.tryParse(feed.url)?.host ??
                           feed.url,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 14,
                         color: feed.lastError != null
-                            ? const Color(0xFFD4553D)
-                            : (dark ? const Color(0xFF8F887D) : flowMuted),
+                            ? flowDanger
+                            : mutedOf(context),
                       ),
                     ),
                   ],
@@ -638,19 +652,17 @@ class _FeedRow extends StatelessWidget {
               if (unread > 0)
                 Container(
                   margin: const EdgeInsets.only(right: 4),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 1.5,
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      left: BorderSide(color: flowOrange, width: 2),
+                    ),
                   ),
-                  decoration: BoxDecoration(
-                    color: flowOrange.withValues(alpha: 0.11),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+                  padding: const EdgeInsets.only(left: 5),
                   child: Text(
                     '$unread',
-                    style: const TextStyle(
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w800,
+                    style: monoStyle(
+                      size: 9.5,
+                      weight: FontWeight.w600,
                       color: flowOrange,
                     ),
                   ),
@@ -662,17 +674,17 @@ class _FeedRow extends StatelessWidget {
                     padding: EdgeInsets.all(6),
                     child: Icon(
                       Icons.drag_indicator_rounded,
-                      size: 16,
-                      color: flowMuted,
+                      size: 15,
+                      color: flowRailMuted,
                     ),
                   ),
                 ),
               PopupMenuButton<String>(
                 tooltip: '订阅操作',
-                icon: const Icon(
+                icon: Icon(
                   Icons.more_horiz_rounded,
-                  size: 17,
-                  color: flowMuted,
+                  size: 16,
+                  color: mutedOf(context),
                 ),
                 onSelected: (value) {
                   switch (value) {
@@ -691,7 +703,7 @@ class _FeedRow extends StatelessWidget {
                     child: Text(
                       '编辑',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: Theme.of(context).textTheme.bodyMedium?.color,
                       ),
                     ),
@@ -702,7 +714,7 @@ class _FeedRow extends StatelessWidget {
                     child: Text(
                       '移动分组',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         color: Theme.of(context).textTheme.bodyMedium?.color,
                       ),
                     ),
@@ -712,7 +724,7 @@ class _FeedRow extends StatelessWidget {
                     height: 40,
                     child: const Text(
                       '取消订阅',
-                      style: TextStyle(fontSize: 12, color: Color(0xFFD4553D)),
+                      style: TextStyle(fontSize: 14, color: Color(0xFFD4553D)),
                     ),
                   ),
                 ],

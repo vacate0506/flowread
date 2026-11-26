@@ -525,7 +525,7 @@ class Settings {
     AiConfig? ai,
     this.aiLanguage = 'auto',
     this.targetLanguage = 'zh-CN',
-    this.fontSize = 17,
+    this.fontSize = 16,
     this.view = ViewMode.card,
     this.unreadOnly = false,
     this.markReadOnOpen = true,
@@ -535,6 +535,8 @@ class Settings {
     ProxySettings? proxy,
     this.sidebarHidden = false,
     this.listHidden = false,
+    this.sidebarWidth = 252,
+    this.listWidth = 400,
     this.contentVersion = 0,
   }) : ai = ai ?? AiConfig(),
        proxy = proxy ?? ProxySettings();
@@ -554,6 +556,8 @@ class Settings {
   ProxySettings proxy;
   bool sidebarHidden;
   bool listHidden;
+  double sidebarWidth;
+  double listWidth;
 
   /// Bumped when readable-content extraction or translation block indexing
   /// changes. Older extracted HTML and indexed translations are cleared once.
@@ -575,6 +579,8 @@ class Settings {
     'proxy': proxy.toJson(),
     'sidebarHidden': sidebarHidden,
     'listHidden': listHidden,
+    'sidebarWidth': sidebarWidth,
+    'listWidth': listWidth,
     'contentVersion': contentVersion,
   };
 
@@ -590,7 +596,7 @@ class Settings {
         : AiConfig(),
     aiLanguage: json['aiLanguage'] as String? ?? 'auto',
     targetLanguage: json['targetLanguage'] as String? ?? 'zh-CN',
-    fontSize: (json['fontSize'] as num?)?.toDouble() ?? 17,
+    fontSize: (json['fontSize'] as num?)?.toDouble() ?? 16,
     view: json['view'] == 'compact' ? ViewMode.compact : ViewMode.card,
     unreadOnly: json['unreadOnly'] as bool? ?? false,
     markReadOnOpen: json['markReadOnOpen'] as bool? ?? true,
@@ -604,6 +610,8 @@ class Settings {
         : ProxySettings(),
     sidebarHidden: json['sidebarHidden'] as bool? ?? false,
     listHidden: json['listHidden'] as bool? ?? false,
+    sidebarWidth: (json['sidebarWidth'] as num?)?.toDouble() ?? 252,
+    listWidth: (json['listWidth'] as num?)?.toDouble() ?? 400,
     contentVersion: (json['contentVersion'] as num?)?.toInt() ?? 0,
   );
 

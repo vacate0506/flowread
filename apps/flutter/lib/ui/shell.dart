@@ -1,6 +1,10 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart' hide Text;
 
 import '../l10n/localized_text.dart';
+
 import 'package:provider/provider.dart';
 
 import '../core/app_state.dart';
@@ -43,9 +47,9 @@ class _ShellState extends State<Shell> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    _maybeOpenSettings(state);
     final width = MediaQuery.sizeOf(context).width;
-    final desktop = width >= 1000;
+    final desktop = width >= FlowLayout.desktopBreakpoint;
+    if (desktop) _maybeOpenSettings(state);
     final content = desktop
         ? _desktop(context, state, width)
         : _mobile(context, state);
@@ -77,9 +81,53 @@ class _ShellState extends State<Shell> {
               child: content,
             ),
           ),
-          const FlowToastHost(),
         ],
       ),
+    );
+  }
+
+  static const double _sidebarMin = 220;
+  static const double _sidebarMax = 380;
+  static const double _listMin = 320;
+  static const double _listMax = 560;
+  static const double _readerMin = 360;
+
+  void _resizeSidebar(AppState state, double delta, double total) {
+    final listWidth = state.settings.listWidth.clamp(_listMin, _listMax);
+    final maxWidth = math.max(
+      _sidebarMin,
+      math.min(_sidebarMax, total - listWidth - _readerMin),
+    );
+    final next = (state.settings.sidebarWidth + delta).clamp(
+      _sidebarMin,
+      maxWidth,
+    );
+    if (next == state.settings.sidebarWidth) return;
+    setState(() => state.settings.sidebarWidth = next);
+  }
+
+  void _resizeList(AppState state, double delta, double total) {
+    final sidebarWidth = state.settings.sidebarWidth.clamp(
+      _sidebarMin,
+      _sidebarMax,
+    );
+    final maxWidth = math.max(
+      _listMin,
+      math.min(_listMax, total - sidebarWidth - _readerMin),
+    );
+    final next = (state.settings.listWidth + delta).clamp(_listMin, maxWidth);
+    if (next == state.settings.listWidth) return;
+    setState(() => state.settings.listWidth = next);
+  }
+
+  Widget _divider(AppState state, {required bool sidebar}) {
+    return _PaneDivider(
+      onDrag: (delta) => sidebar
+          ? _resizeSidebar(state, delta, MediaQuery.sizeOf(context).width)
+          : _resizeList(state, delta, MediaQuery.sizeOf(context).width),
+      onEnd: () {
+        unawaited(state.saveSettings(state.settings));
+      },
     );
   }
 
@@ -87,19 +135,38 @@ class _ShellState extends State<Shell> {
     final sidebar = !state.settings.sidebarHidden;
     final list = !state.settings.listHidden;
     final detail = _detail(context, state);
+    var sidebarWidth = state.settings.sidebarWidth.clamp(
+      _sidebarMin,
+      _sidebarMax,
+    );
+    var listWidth = state.settings.listWidth.clamp(_listMin, _listMax);
+    if (sidebar && list) {
+      final available = width - 14;
+      final overflow = sidebarWidth + listWidth - (available - _readerMin);
+      if (overflow > 0) {
+        listWidth = math.max(_listMin, listWidth - overflow);
+        final remaining =
+            sidebarWidth + listWidth - (available - _readerMin);
+        if (remaining > 0) {
+          sidebarWidth = math.max(_sidebarMin, sidebarWidth - remaining);
+        }
+      }
+    }
 
     if (state.showSubscriptions) {
       return SafeArea(
         bottom: false,
         child: Row(
           children: [
-            if (sidebar)
+            if (sidebar) ...[
               Sidebar(
+                width: sidebarWidth,
                 onAddFeed: () => showAddFeedDialog(context),
                 onEditFeed: (feed) => showEditFeedDialog(context, feed),
                 onClose: () => state.setSidebarHidden(true),
-              )
-            else
+              ),
+              _divider(state, sidebar: true),
+            ] else
               _HiddenRail(
                 icon: Icons.menu_open_rounded,
                 tooltip: '显示侧栏',
@@ -113,31 +180,31 @@ class _ShellState extends State<Shell> {
       );
     }
 
-    final timelineWidth = width >= 1440
-        ? 408.0
-        : (width >= 1200 ? 378.0 : 340.0);
     return SafeArea(
       bottom: false,
       child: Row(
         children: [
-          if (sidebar)
+          if (sidebar) ...[
             Sidebar(
+              width: sidebarWidth,
               onAddFeed: () => showAddFeedDialog(context),
               onEditFeed: (feed) => showEditFeedDialog(context, feed),
               onClose: () => state.setSidebarHidden(true),
-            )
-          else
+            ),
+            _divider(state, sidebar: true),
+          ] else
             _HiddenRail(
               icon: Icons.menu_open_rounded,
               tooltip: '显示侧栏',
               onPressed: () => state.setSidebarHidden(false),
             ),
-          if (list)
+          if (list) ...[
             SizedBox(
-              width: timelineWidth,
+              width: listWidth,
               child: Timeline(onAddFeed: () => showAddFeedDialog(context)),
-            )
-          else
+            ),
+            _divider(state, sidebar: false),
+          ] else
             _HiddenRail(
               icon: Icons.article_outlined,
               tooltip: '显示文章列表',
@@ -173,7 +240,7 @@ class _ShellState extends State<Shell> {
     return Scaffold(
       key: _scaffoldKey,
       drawer: Drawer(
-        width: 292,
+        width: MediaQuery.sizeOf(context).width.clamp(280.0, 320.0),
         child: SafeArea(
           right: false,
           child: Sidebar(
@@ -199,11 +266,16 @@ class _ShellState extends State<Shell> {
               )
             : _mobilePage(context, state),
       ),
-      bottomNavigationBar: reading ? null : _MobileNav(state: state),
+      bottomNavigationBar: reading || state.showSettings
+          ? null
+          : _MobileNav(state: state),
     );
   }
 
   Widget _mobilePage(BuildContext context, AppState state) {
+    if (state.showSettings) {
+      return SettingsPage(onClose: () => state.setShowSettings(false));
+    }
     if (state.showSubscriptions) {
       return SubscriptionsPage(onClose: state.closeSubscriptions);
     }
@@ -227,14 +299,11 @@ class _HiddenRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: 46,
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF161412) : const Color(0xFFF7F4EE),
-        border: Border(
-          right: BorderSide(color: Theme.of(context).dividerColor),
-        ),
+        color: paperOf(context),
+        border: Border(right: BorderSide(color: lineOf(context))),
       ),
       child: Column(
         children: [
@@ -261,48 +330,81 @@ class _EmptyReader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      color: dark ? const Color(0xFF1A1815) : Colors.white,
+      color: paperOf(context),
       child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const BrandMark(size: 46),
-              const SizedBox(height: 18),
-              const Text(
-                '选择一篇文章开始阅读',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'AI 摘要、双语翻译与语音朗读都在手边。',
-                style: mutedStyle(context, size: 12),
-                textAlign: TextAlign.center,
-              ),
-              if (canShowList || sidebarHidden) ...[
-                const SizedBox(height: 18),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    if (canShowList)
-                      OutlinedButton.icon(
-                        onPressed: onShowList,
-                        icon: const Icon(Icons.view_agenda_outlined, size: 16),
-                        label: const Text('显示文章列表'),
-                      ),
-                    if (sidebarHidden)
-                      OutlinedButton.icon(
-                        onPressed: onShowSidebar,
-                        icon: const Icon(Icons.menu_open_rounded, size: 16),
-                        label: const Text('显示侧栏'),
-                      ),
-                  ],
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '阅读台',
+                  style: monoStyle(
+                    size: 9,
+                    weight: FontWeight.w600,
+                    color: flowOrange,
+                    letterSpacing: 2,
+                  ),
                 ),
+                const SizedBox(height: 10),
+                Text(
+                  '选择一篇文章',
+                  style: serifStyle(
+                    size: 30,
+                    weight: FontWeight.w600,
+                    letterSpacing: -0.6,
+                    height: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 9),
+                Text(
+                  '从左侧时间线挑选一篇文章。订阅更新会安静地汇集在这里。',
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 1.7,
+                    color: mutedOf(context),
+                  ),
+                ),
+                const SizedBox(height: 22),
+                Container(width: 30, height: 2, color: flowOrange),
+                const SizedBox(height: 10),
+                Text(
+                  'AI 摘要  /  双语翻译  /  语音朗读',
+                  style: monoStyle(
+                    size: 9,
+                    color: mutedOf(context),
+                    letterSpacing: 0.4,
+                  ),
+                ),
+                if (canShowList || sidebarHidden) ...[
+                  const SizedBox(height: 24),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      if (canShowList)
+                        OutlinedButton.icon(
+                          onPressed: onShowList,
+                          icon: const Icon(
+                            Icons.view_agenda_outlined,
+                            size: 15,
+                          ),
+                          label: const Text('显示文章列表'),
+                        ),
+                      if (sidebarHidden)
+                        OutlinedButton.icon(
+                          onPressed: onShowSidebar,
+                          icon: const Icon(Icons.menu_open_rounded, size: 15),
+                          label: const Text('显示侧栏'),
+                        ),
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -316,7 +418,6 @@ class _MobileNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final index = state.showSettings
         ? 3
         : state.showSubscriptions
@@ -326,13 +427,13 @@ class _MobileNav extends StatelessWidget {
         : 0;
     return Container(
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF161412) : Colors.white,
-        border: Border(top: BorderSide(color: Theme.of(context).dividerColor)),
+        color: paperOf(context),
+        border: Border(top: BorderSide(color: lineOf(context))),
       ),
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 58,
+          height: 64,
           child: Row(
             children: [
               _item(
@@ -379,6 +480,7 @@ class _MobileNav extends StatelessWidget {
                 '设置',
                 index,
                 () {
+                  state.setMobileSidebar(false);
                   state.setShowSettings(true);
                 },
               ),
@@ -399,28 +501,70 @@ class _MobileNav extends StatelessWidget {
     VoidCallback onTap,
   ) {
     final selected = value == current;
-    final color = selected
-        ? flowOrange
-        : (Theme.of(context).brightness == Brightness.dark
-              ? const Color(0xFF8F887D)
-              : flowMuted);
+    final color = selected ? flowOrange : mutedOf(context);
     return Expanded(
       child: InkWell(
+        mouseCursor: SystemMouseCursors.click,
         onTap: onTap,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(selected ? activeIcon : icon, size: 21, color: color),
-            const SizedBox(height: 2),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: 18,
+              height: 2,
+              color: selected ? flowOrange : Colors.transparent,
+            ),
+            const SizedBox(height: 7),
+            Icon(selected ? activeIcon : icon, size: 22, color: color),
+            const SizedBox(height: 3),
             Text(
               label,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              style: uiStyle(
+                size: 11,
+                weight: selected ? FontWeight.w600 : FontWeight.w500,
                 color: color,
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PaneDivider extends StatefulWidget {
+  const _PaneDivider({required this.onDrag, required this.onEnd});
+
+  final ValueChanged<double> onDrag;
+  final VoidCallback onEnd;
+
+  @override
+  State<_PaneDivider> createState() => _PaneDividerState();
+}
+
+class _PaneDividerState extends State<_PaneDivider> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.resizeColumn,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onHorizontalDragUpdate: (details) => widget.onDrag(details.delta.dx),
+        onHorizontalDragEnd: (_) => widget.onEnd(),
+        child: Container(
+          width: 7,
+          alignment: Alignment.center,
+          color: Colors.transparent,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            width: _hovered ? 2 : 1,
+            color: _hovered ? flowOrange : lineOf(context),
+          ),
         ),
       ),
     );

@@ -45,31 +45,29 @@ class _TimelineState extends State<Timeline> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final items = state.visibleArticles;
+    final unreadCount = items.where((article) => !article.read).length;
     final built = items.isEmpty
         ? const <Widget>[]
         : _buildList(context, state, items);
     return Container(
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF1B1916) : flowPaper,
-        border: Border(
-          right: BorderSide(color: dark ? const Color(0xFF3A342C) : flowLine),
-        ),
+        color: paperOf(context),
+        border: Border(right: BorderSide(color: lineOf(context))),
       ),
       child: Column(
         children: [
-          _header(context, state, items.length),
+          _header(context, state, unreadCount),
           if (_searchOpen)
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
               child: SizedBox(
-                height: 34,
+                height: 32,
                 child: TextField(
                   controller: _search,
                   autofocus: true,
                   onChanged: state.setQuery,
-                  style: const TextStyle(fontSize: 12.5),
+                  style: const TextStyle(fontSize: 12),
                   decoration: InputDecoration(
                     hintText: '搜索标题、摘要或订阅源…',
                     prefixIcon: const Icon(Icons.search_rounded, size: 16),
@@ -91,10 +89,16 @@ class _TimelineState extends State<Timeline> {
           Expanded(
             child: items.isEmpty
                 ? _empty(context, state)
-                : ListView.builder(
-                    padding: EdgeInsets.zero,
-                    itemCount: built.length,
-                    itemBuilder: (context, index) => built[index],
+                : RefreshIndicator(
+                    color: flowOrange,
+                    backgroundColor: paperOf(context),
+                    onRefresh: state.refreshAll,
+                    child: ListView.builder(
+                      padding: EdgeInsets.zero,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      itemCount: built.length,
+                      itemBuilder: (context, index) => built[index],
+                    ),
                   ),
           ),
         ],
@@ -114,21 +118,20 @@ class _TimelineState extends State<Timeline> {
       if (label != last) {
         widgets.add(
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 14, 16, 6),
+            padding: const EdgeInsets.fromLTRB(20, 18, 18, 8),
             child: Row(
               children: [
                 Text(
                   label,
-                  style: mutedStyle(context, size: 11, weight: FontWeight.w600),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Divider(
-                    height: 1,
-                    color: Theme.of(context).dividerColor
-                        .withValues(alpha: 0.6),
+                  style: uiStyle(
+                    size: 11.5,
+                    weight: FontWeight.w600,
+                    color: mutedOf(context),
+                    letterSpacing: 0.8,
                   ),
                 ),
+                const SizedBox(width: 10),
+                Expanded(child: Divider(height: 1, color: lineOf(context))),
               ],
             ),
           ),
@@ -141,10 +144,10 @@ class _TimelineState extends State<Timeline> {
   }
 
   Widget _header(BuildContext context, AppState state, int count) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 10, 8),
+      padding: const EdgeInsets.fromLTRB(20, 16, 12, 10),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           if (!widget.desktop && widget.onMenu != null)
             AppIconButton(
@@ -154,38 +157,38 @@ class _TimelineState extends State<Timeline> {
             ),
           if (state.selectedFeedId != null ||
               state.selectedFolderId != null) ...[
-            FeedGlyph(feed: state.feedById(state.selectedFeedId), size: 20),
+            FeedGlyph(
+              feed: state.feedById(state.selectedFeedId),
+              size: 18,
+              radius: 4,
+            ),
             const SizedBox(width: 8),
           ],
-          Flexible(
+          Expanded(
             child: Text(
               state.viewTitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.2,
+              style: serifStyle(
+                size: widget.desktop ? 26 : 23,
+                weight: FontWeight.w600,
+                letterSpacing: -0.5,
+                height: 1.1,
               ),
             ),
           ),
-          const SizedBox(width: 7),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: flowOrange.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(
+          if (count > 0) ...[
+            const SizedBox(width: 8),
+            Text(
               '$count',
-              style: const TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                color: flowOrange,
+              style: monoStyle(
+                size: 12,
+                weight: FontWeight.w600,
+                color: accentTextOf(context),
+                letterSpacing: 0.2,
               ),
             ),
-          ),
-          const Spacer(),
+          ],
           if (widget.desktop)
             AppIconButton(
               icon: Icons.search_rounded,
@@ -209,7 +212,7 @@ class _TimelineState extends State<Timeline> {
               icon: Icon(
                 Icons.more_horiz_rounded,
                 size: 18,
-                color: dark ? const Color(0xFFB7B0A5) : const Color(0xFF6B655D),
+                color: mutedOf(context),
               ),
               onSelected: (value) {
                 if (value == 'sidebar') state.setSidebarHidden(true);
@@ -230,62 +233,47 @@ class _TimelineState extends State<Timeline> {
   }
 
   Widget _tabs(BuildContext context, AppState state) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     Widget tab(String label, bool selected, VoidCallback onTap) {
       return InkWell(
-        borderRadius: BorderRadius.circular(7),
         mouseCursor: SystemMouseCursors.click,
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+          padding: const EdgeInsets.only(top: 8, bottom: 7),
           decoration: BoxDecoration(
-            color: selected
-                ? (dark ? const Color(0xFF332D26) : Colors.white)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(7),
-            border: Border.all(
-              color: selected
-                  ? (dark ? const Color(0xFF3A352F) : flowLine)
-                  : Colors.transparent,
+            border: Border(
+              bottom: BorderSide(
+                color: selected ? flowOrange : Colors.transparent,
+                width: 2,
+              ),
             ),
           ),
           child: Text(
             label,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            style: uiStyle(
+              size: 13,
+              weight: selected ? FontWeight.w600 : FontWeight.w400,
+              color: selected ? inkOf(context) : mutedOf(context),
             ),
           ),
         ),
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: lineOf(context))),
+      ),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              color: dark ? const Color(0xFF27231E) : const Color(0xFFF0EDE6),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              children: [
-                tab(
-                  '全部',
-                  !state.settings.unreadOnly,
-                  () => state.setUnreadOnly(false),
-                ),
-                tab(
-                  '未读',
-                  state.settings.unreadOnly,
-                  () => state.setUnreadOnly(true),
-                ),
-              ],
-            ),
+          tab(
+            '全部',
+            !state.settings.unreadOnly,
+            () => state.setUnreadOnly(false),
           ),
+          const SizedBox(width: 22),
+          tab('未读', state.settings.unreadOnly, () => state.setUnreadOnly(true)),
         ],
       ),
     );
@@ -296,42 +284,49 @@ class _TimelineState extends State<Timeline> {
       return _onboarding(context, state);
     }
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: flowOrange.withValues(alpha: 0.09),
-                borderRadius: BorderRadius.circular(16),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 300),
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                state.query.isEmpty ? '今日无稿' : '未找到',
+                style: monoStyle(
+                  size: 9.5,
+                  weight: FontWeight.w600,
+                  color: flowOrange,
+                  letterSpacing: 1.6,
+                ),
               ),
-              child: const Icon(
-                Icons.inbox_rounded,
-                color: flowOrange,
-                size: 27,
+              const SizedBox(height: 9),
+              Text(
+                state.query.isEmpty ? '这里还没有文章' : '没有匹配的文章',
+                style: serifStyle(
+                  size: 23,
+                  weight: FontWeight.w600,
+                  letterSpacing: -0.3,
+                ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              state.query.isEmpty ? '这里还没有文章' : '没有匹配的文章',
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              state.query.isEmpty ? '刷新订阅，或换一个分组看看。' : '试试更短的关键词。',
-              style: mutedStyle(context, size: 12),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 14),
-            OutlinedButton.icon(
-              onPressed: state.refreshAll,
-              icon: const Icon(Icons.refresh_rounded, size: 16),
-              label: const Text('刷新订阅'),
-            ),
-          ],
+              const SizedBox(height: 6),
+              Text(
+                state.query.isEmpty ? '刷新订阅，或换一个分组看看。' : '试试更短的关键词。',
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.6,
+                  color: mutedOf(context),
+                ),
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: state.refreshAll,
+                icon: const Icon(Icons.refresh_rounded, size: 15),
+                label: const Text('刷新订阅'),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -339,144 +334,108 @@ class _TimelineState extends State<Timeline> {
 
   Widget _onboarding(BuildContext context, AppState state) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 26, 24, 30),
+      padding: const EdgeInsets.fromLTRB(26, 30, 26, 34),
       children: [
-        Center(
-          child: Container(
-            width: 68,
-            height: 68,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFF7A28), flowOrange],
-              ),
-              borderRadius: BorderRadius.circular(19),
-              boxShadow: [
-                BoxShadow(
-                  color: flowOrange.withValues(alpha: 0.24),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: const Icon(
-              Icons.rss_feed_rounded,
-              color: Colors.white,
-              size: 33,
-            ),
+        Text(
+          'READING DESK  /  NO. 01',
+          style: monoStyle(
+            size: 9.5,
+            weight: FontWeight.w600,
+            color: accentTextOf(context),
+            letterSpacing: 1.5,
           ),
         ),
-        const SizedBox(height: 18),
-        const Center(
-          child: Text(
-            '让信息安静地流动',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.4,
-            ),
+        const SizedBox(height: 12),
+        Text(
+          '让信息安静地流动',
+          style: serifStyle(
+            size: 32,
+            weight: FontWeight.w600,
+            letterSpacing: -0.6,
+            height: 1.25,
           ),
         ),
-        const SizedBox(height: 9),
+        const SizedBox(height: 10),
         Text(
           '导入你现有的订阅，或添加一个新的 RSS / Atom 源。文章与阅读进度保存在本设备，AI 摘要与翻译按需生成。',
-          textAlign: TextAlign.center,
-          style: mutedStyle(context, size: 12.5).copyWith(height: 1.7),
+          style: TextStyle(fontSize: 14.5, height: 1.8, color: flowMuted),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 22),
+        Container(height: 1, color: flowLine),
+        const SizedBox(height: 18),
         FilledButton.icon(
           onPressed: _importingOpml ? null : () => _importOpml(context, state),
           icon: _importingOpml
               ? const SizedBox(
-                  width: 15,
-                  height: 15,
+                  width: 14,
+                  height: 14,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
                     color: Colors.white,
                   ),
                 )
-              : const Icon(Icons.file_download_outlined, size: 17),
+              : const Icon(Icons.file_download_outlined, size: 16),
           label: Text(_importingOpml ? '导入中…' : '导入 OPML'),
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(42)),
         ),
-        const SizedBox(height: 9),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => _loadSample(context, state),
-                icon: const Icon(Icons.auto_awesome_outlined, size: 16),
-                label: const Text('载入示例订阅'),
-              ),
-            ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: widget.onAddFeed,
-                icon: const Icon(Icons.add_rounded, size: 17),
-                label: const Text('添加订阅'),
-              ),
-            ),
-          ],
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: widget.onAddFeed,
+          icon: const Icon(Icons.add_rounded, size: 16),
+          label: const Text('添加订阅'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(42),
+          ),
         ),
-        const SizedBox(height: 28),
-        _feature(
-          context,
-          Icons.auto_awesome_rounded,
-          'AI 摘要与翻译',
-          '一键生成速览、要点或详解，支持全文双语对照翻译。',
-        ),
-        _feature(
-          context,
-          Icons.storage_rounded,
-          '本地优先',
-          '订阅与文章存储在本机 SQLite，离线也能阅读。',
-        ),
-        _feature(
-          context,
-          Icons.devices_rounded,
-          '跨端体验',
-          '同一套界面运行在 Windows、Android 与网页。',
-        ),
+        const SizedBox(height: 26),
+        Container(height: 1, color: flowLine),
+        const SizedBox(height: 18),
+        _feature(context, '01', 'AI 摘要与翻译', '一键生成速览、要点或详解，支持全文双语对照翻译。'),
+        _feature(context, '02', '本地优先', '订阅与文章存储在本机 SQLite，离线也能阅读。'),
+        _feature(context, '03', '跨端体验', '同一套界面运行在 Windows、Android 与网页。'),
       ],
     );
   }
 
   Widget _feature(
     BuildContext context,
-    IconData icon,
+    String number,
     String title,
     String caption,
   ) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 18),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: flowOrange.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(9),
+          SizedBox(
+            width: 28,
+            child: Text(
+              number,
+              style: monoStyle(
+                size: 14,
+                weight: FontWeight.w700,
+                color: accentTextOf(context),
+                letterSpacing: 0.6,
+              ),
             ),
-            child: Icon(icon, size: 17, color: flowOrange),
           ),
-          const SizedBox(width: 11),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: serifStyle(size: 13.5, weight: FontWeight.w600),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   caption,
-                  style: mutedStyle(context, size: 11.5).copyWith(height: 1.5),
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 1.55,
+                    color: mutedOf(context),
+                  ),
                 ),
               ],
             ),
@@ -518,18 +477,6 @@ class _TimelineState extends State<Timeline> {
       if (mounted) setState(() => _importingOpml = false);
     }
   }
-
-  Future<void> _loadSample(BuildContext context, AppState state) async {
-    try {
-      final raw = await DefaultAssetBundle.of(context)
-          .loadString('assets/sample-feeds.opml');
-      final result = await state.importOpml(raw, allowUnverified: true);
-      state.toast('已载入 ${result.feeds} 个示例订阅，正在获取文章…', 'success');
-      unawaited(state.refreshAll());
-    } catch (exception) {
-      state.toast('载入示例失败：$exception', 'error');
-    }
-  }
 }
 
 class _ArticleTile extends StatefulWidget {
@@ -557,8 +504,10 @@ class _ArticleTileState extends State<_ArticleTile> {
     final article = widget.article;
     final feed = state.feedById(article.feedId);
     final selected = state.selectedArticle?.id == article.id;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final isSpeaking = speech.isSpeaking(article.id);
+    final ink = inkOf(context);
+    final muted = mutedOf(context);
+    final line = lineOf(context);
+    final raised = raisedOf(context);
 
     return MouseRegion(
       onEnter: (_) => _hover.value = true,
@@ -567,17 +516,11 @@ class _ArticleTileState extends State<_ArticleTile> {
       child: GestureDetector(
         onTap: () => state.selectArticle(article),
         child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 13, 14, 14),
+          padding: const EdgeInsets.fromLTRB(18, 13.5, 18, 15),
           decoration: BoxDecoration(
-            color: selected
-                ? flowOrange.withValues(alpha: dark ? 0.12 : 0.055)
-                : Colors.transparent,
+            color: selected ? raised : Colors.transparent,
             border: Border(
-              bottom: BorderSide(
-                color: dark
-                    ? const Color(0xFF25221E)
-                    : flowLine.withValues(alpha: 0.75),
-              ),
+              bottom: BorderSide(color: line),
               left: BorderSide(
                 color: selected ? flowOrange : Colors.transparent,
                 width: 2,
@@ -586,142 +529,123 @@ class _ArticleTileState extends State<_ArticleTile> {
           ),
           child: Stack(
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              Padding(
+                padding: EdgeInsets.only(right: widget.desktop ? 0 : 30),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        Row(
-                          children: [
-                            FeedGlyph(feed: feed, size: 14, radius: 4),
-                            const SizedBox(width: 5),
-                            Flexible(
-                              child: Text(
-                                feed?.title ?? '未知订阅',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: dark
-                                      ? const Color(0xFF9E978C)
-                                      : const Color(0xFF807A71),
-                                ),
-                              ),
+                        FeedGlyph(feed: feed, size: 18, radius: 4),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            feed?.title ?? '未知订阅',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: uiStyle(
+                              size: 12,
+                              weight: FontWeight.w500,
+                              color: muted,
                             ),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 5,
-                              ),
-                              child: Text(
-                                '·',
-                                style: mutedStyle(context, size: 10),
-                              ),
-                            ),
-                            Text(
-                              relativeTime(article.time),
-                              style: mutedStyle(context, size: 10.5),
-                            ),
-                            const SizedBox(width: 6),
-                            if (!article.read)
-                              Container(
-                                width: 5,
-                                height: 5,
-                                decoration: const BoxDecoration(
-                                  color: flowOrange,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                            if (article.aiSummary != null)
-                              const Padding(
-                                padding: EdgeInsets.only(left: 5),
-                                child: Pill(label: 'AI'),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          article.title,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14,
-                            height: 1.42,
-                            fontWeight: article.read
-                                ? FontWeight.w500
-                                : FontWeight.w700,
-                            letterSpacing: -0.1,
-                            color: article.read
-                                ? (dark
-                                      ? const Color(0xFFC9C2B7)
-                                      : const Color(0xFF4F4A43))
-                                : null,
                           ),
                         ),
-                        if (article.summary.trim().isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            article.summary,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: mutedStyle(
-                              context,
-                              size: 11.5,
-                            ).copyWith(height: 1.5),
+                        const SizedBox(width: 5),
+                        Text('·', style: uiStyle(size: 11.5, color: muted)),
+                        const SizedBox(width: 5),
+                        Text(
+                          relativeTime(article.time),
+                          style: uiStyle(size: 11, color: muted),
+                        ),
+                        // Keep the unread slot mounted for read and unread
+                        // rows alike so the metadata layout never shifts.
+                        const SizedBox(width: 5),
+                        Container(
+                          width: 5,
+                          height: 5,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: article.read
+                                ? Colors.transparent
+                                : flowOrange,
+                          ),
+                        ),
+                        if (article.aiSummary != null) ...[
+                          const SizedBox(width: 5),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 3,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: flowOrange.withValues(alpha: 0.5),
+                              ),
+                              borderRadius: BorderRadius.circular(1),
+                            ),
+                            child: Text(
+                              'AI',
+                              style: monoStyle(
+                                size: 7.5,
+                                color: flowOrange,
+                                weight: FontWeight.w600,
+                              ),
+                            ),
                           ),
                         ],
                       ],
                     ),
-                  ),
-                  if (article.imageUrl != null &&
-                      article.imageUrl!.isNotEmpty) ...[
-                    const SizedBox(width: 12),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(9),
-                      child: Image.network(
-                        article.imageUrl!,
-                        width: 78,
-                        height: 64,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    const SizedBox(height: 7),
+                    Text(
+                      article.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: serifStyle(
+                        size: 16,
+                        height: 1.36,
+                        weight: article.read
+                            ? FontWeight.w400
+                            : FontWeight.w600,
+                        letterSpacing: -0.05,
+                        color: article.read
+                            ? muted.withValues(alpha: 0.72)
+                            : ink,
                       ),
                     ),
                   ],
-                ],
+                ),
               ),
               if (widget.desktop)
                 Positioned(
                   left: 0,
                   right: 0,
                   bottom: -2,
-                  child: ValueListenableBuilder<bool>(
-                    valueListenable: _hover,
-                    builder: (context, hover, _) => hover
-                        ? Align(
-                            alignment: Alignment.centerRight,
-                            child: _ActionBar(
-                              article: article,
-                              speaking: isSpeaking,
-                              onShare: () => _share(context, article),
-                            ),
-                          )
-                        : const SizedBox.shrink(),
+                  child: AnimatedBuilder(
+                    animation: Listenable.merge([_hover, speech]),
+                    builder: (context, _) {
+                      final speaking = speech.isSpeaking(article.id);
+                      final visible = _hover.value || speaking;
+                      if (!visible) return const SizedBox.shrink();
+                      return Align(
+                        alignment: Alignment.centerRight,
+                        child: _ActionBar(
+                          article: article,
+                          speaking: speaking,
+                          onShare: () => _share(context, article),
+                        ),
+                      );
+                    },
                   ),
                 ),
               if (!widget.desktop)
                 Positioned(
-                  top: -6,
+                  top: 18,
                   right: 0,
                   child: PopupMenuButton<String>(
                     padding: EdgeInsets.zero,
                     iconSize: 18,
                     splashRadius: 16,
-                    icon: Icon(
-                      Icons.more_horiz_rounded,
-                      color: dark ? const Color(0xFF8E877C) : flowMuted,
-                    ),
+                    icon: Icon(Icons.more_horiz_rounded, color: muted),
                     onSelected: (value) async {
                       switch (value) {
                         case 'summary':
@@ -769,7 +693,7 @@ class _ArticleTileState extends State<_ArticleTile> {
         offset.dx,
         offset.dy,
       ),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3)),
       items: const [
         PopupMenuItem(
           value: 'copy',
@@ -777,7 +701,7 @@ class _ArticleTileState extends State<_ArticleTile> {
             dense: true,
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.link_rounded, size: 17),
-            title: Text('复制链接', style: TextStyle(fontSize: 12.5)),
+            title: Text('复制链接', style: TextStyle(fontSize: 14)),
           ),
         ),
         PopupMenuItem(
@@ -786,7 +710,7 @@ class _ArticleTileState extends State<_ArticleTile> {
             dense: true,
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.open_in_new_rounded, size: 17),
-            title: Text('在新窗口打开原文', style: TextStyle(fontSize: 12.5)),
+            title: Text('在新窗口打开原文', style: TextStyle(fontSize: 14)),
           ),
         ),
       ],
@@ -828,38 +752,39 @@ class _ActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.read<AppState>();
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final actions = [
       (
         Icons.auto_awesome_rounded,
-        'AI 摘要',
+        '摘要帖子',
         article.aiSummary != null,
         () => showSummarySheet(context, article),
       ),
       (
         Icons.translate_rounded,
-        '翻译文章',
+        '翻译帖子',
         state.hasTranslation(article),
         () => state.translateArticle(article),
       ),
       (
         speaking ? Icons.volume_up_rounded : Icons.volume_up_outlined,
-        speaking ? '停止收听' : '收听文章',
+        speaking ? '停止收听' : '收听帖子',
         speaking,
         () => context.read<SpeechService>().toggle(
           article.id,
           articlePlainText(article),
         ),
       ),
-      (Icons.ios_share_rounded, '分享', false, onShare),
+      (Icons.ios_share_rounded, '分享帖子', false, onShare),
       (
         article.starred ? Icons.star_rounded : Icons.star_border_rounded,
-        article.starred ? '取消收藏' : '收藏',
+        article.starred ? '取消收藏' : '收藏帖子',
         article.starred,
         () => state.toggleStar(article),
       ),
       (
-        article.read ? Icons.mark_email_unread_outlined : Icons.check_rounded,
+        article.read
+            ? Icons.radio_button_unchecked_rounded
+            : Icons.check_rounded,
         article.read ? '标为未读' : '标为已读',
         article.read,
         () => state.markRead(article, !article.read),
@@ -869,9 +794,22 @@ class _ActionBar extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
         decoration: BoxDecoration(
-          color: dark ? const Color(0xFF292621) : Colors.white,
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: dark ? const Color(0xFF3C3630) : flowLine),
+          color: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF252A22)
+              : const Color(0xFFFFFCF4),
+          borderRadius: BorderRadius.circular(3),
+          border: Border.all(color: lineOf(context)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(
+                alpha: Theme.of(context).brightness == Brightness.dark
+                    ? 0.5
+                    : 0.22,
+              ),
+              blurRadius: 22,
+              offset: const Offset(0, 9),
+            ),
+          ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -880,7 +818,6 @@ class _ActionBar extends StatelessWidget {
               AppIconButton(
                 icon: icon,
                 tooltip: tooltip,
-                showTooltip: false,
                 active: active,
                 size: 15,
                 padding: 6,

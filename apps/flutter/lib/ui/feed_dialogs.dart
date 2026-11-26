@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 
 import '../l10n/localized_text.dart';
+
 import 'package:provider/provider.dart';
 
 import '../core/app_state.dart';
@@ -131,17 +132,25 @@ class _FeedDialogState extends State<_FeedDialog> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return AlertDialog(
-      titlePadding: const EdgeInsets.fromLTRB(20, 18, 12, 0),
-      contentPadding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
-      actionsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+      backgroundColor: paperOf(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(3),
+        side: BorderSide(color: lineOf(context)),
+      ),
+      titlePadding: const EdgeInsets.fromLTRB(22, 20, 12, 0),
+      contentPadding: const EdgeInsets.fromLTRB(22, 16, 22, 8),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 8, 18, 16),
       title: Row(
         children: [
           Expanded(
             child: Text(
               widget.title,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              style: serifStyle(
+                size: 21,
+                weight: FontWeight.w600,
+                color: inkOf(context),
+              ),
             ),
           ),
           AppIconButton(
@@ -200,17 +209,15 @@ class _FeedDialogState extends State<_FeedDialog> {
                 margin: const EdgeInsets.only(top: 6),
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD4553D).withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: const Color(0xFFD4553D).withValues(alpha: 0.25),
-                  ),
+                  color: flowDanger.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(2),
+                  border: Border.all(color: flowDanger.withValues(alpha: 0.25)),
                 ),
                 child: SelectableText(
                   _error!,
                   style: const TextStyle(
-                    fontSize: 11.5,
-                    color: Color(0xFFD4553D),
+                    fontSize: 14,
+                    color: flowDanger,
                     height: 1.5,
                   ),
                 ),
@@ -229,9 +236,9 @@ class _FeedDialogState extends State<_FeedDialog> {
               ? SizedBox(
                   width: 15,
                   height: 15,
-                  child: CircularProgressIndicator(
+                  child: const CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: dark ? Colors.white : Colors.white,
+                    color: Colors.white,
                   ),
                 )
               : Text(widget.isEdit ? '保存' : '添加'),
@@ -246,9 +253,18 @@ Future<void> showMoveFeedDialog(BuildContext context, Feed feed) async {
   final folderId = await showDialog<String>(
     context: context,
     builder: (context) => SimpleDialog(
-      title: const Text(
+      backgroundColor: paperOf(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(3),
+        side: BorderSide(color: lineOf(context)),
+      ),
+      title: Text(
         '移动到分组',
-        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        style: serifStyle(
+          size: 21,
+          weight: FontWeight.w600,
+          color: inkOf(context),
+        ),
       ),
       children: [
         for (final folder in state.folders)
@@ -261,7 +277,9 @@ Future<void> showMoveFeedDialog(BuildContext context, Feed feed) async {
                       ? Icons.radio_button_checked_rounded
                       : Icons.radio_button_unchecked_rounded,
                   size: 17,
-                  color: feed.folderId == folder.id ? flowOrange : flowMuted,
+                  color: feed.folderId == folder.id
+                      ? flowOrange
+                      : mutedOf(context),
                 ),
                 const SizedBox(width: 10),
                 Text(folder.name),
@@ -277,7 +295,7 @@ Future<void> showMoveFeedDialog(BuildContext context, Feed feed) async {
                     ? Icons.radio_button_checked_rounded
                     : Icons.radio_button_unchecked_rounded,
                 size: 17,
-                color: feed.folderId == null ? flowOrange : flowMuted,
+                color: feed.folderId == null ? flowOrange : mutedOf(context),
               ),
               const SizedBox(width: 10),
               const Text('未分类'),

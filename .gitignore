@@ -1,20 +1,27 @@
-node_modules/
-dist/
-.DS_Store
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins-dependencies
+build/
 *.log
-.env
-.env.local
-apps/desktop/src-tauri/target/
-apps/desktop/src-tauri/gen/schemas/
-.ref/
-coverage/
-.vite/
-.verify/
-*.tsbuildinfo
+*.iml
 
-# Local cargo mirror config
-.cargo/
-/.idea/
+# IDE
+.idea/
 
-# Local build helpers (CMake shim / nuget)
+# Local Windows build helper (nuget.exe)
 .tools/
+
+# Local environment, data and signing material
+.env
+.env.*
+*.db
+*.sqlite
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+
+# Generated deliverables
+dist/
+coverage/

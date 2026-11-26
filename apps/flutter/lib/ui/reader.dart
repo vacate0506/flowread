@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide Text;
 
 import '../l10n/localized_text.dart';
+
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -74,22 +75,23 @@ class _ReaderState extends State<Reader> {
     final state = context.watch<AppState>();
     final article = widget.article;
     final feed = state.feedById(article.feedId);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final isAndroid = defaultTargetPlatform == TargetPlatform.android;
     return Container(
-      color: dark ? const Color(0xFF1B1916) : flowPaper,
+      color: paperOf(context),
       child: Stack(
         children: [
           Column(
             children: [
-              _topBar(context, state, article, feed),
+              isAndroid
+                  ? _mobileTopBar(context, state, article, feed)
+                  : _topBar(context, state, article, feed),
               Expanded(
                 child: SingleChildScrollView(
                   controller: _scroll,
-                  padding: EdgeInsets.only(bottom: isAndroid ? 142 : 90),
+                  padding: EdgeInsets.only(bottom: isAndroid ? 156 : 90),
                   child: Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 780),
+                      constraints: const BoxConstraints(maxWidth: 760),
                       child: Padding(
                         padding: EdgeInsets.fromLTRB(
                           MediaQuery.sizeOf(context).width < 700 ? 20 : 36,
@@ -102,60 +104,72 @@ class _ReaderState extends State<Reader> {
                           children: [
                             Text(
                               article.title,
-                              style: TextStyle(
-                                fontSize: MediaQuery.sizeOf(context).width < 700
-                                    ? 24
-                                    : 29,
-                                height: 1.32,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.5,
+                              style: serifStyle(
+                                size: MediaQuery.sizeOf(context).width < 700
+                                    ? 26
+                                    : 34,
+                                weight: FontWeight.w600,
+                                height: 1.28,
+                                letterSpacing: -0.6,
                               ),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 14),
                             Row(
                               children: [
-                                FeedGlyph(feed: feed, size: 17, radius: 4),
-                                const SizedBox(width: 6),
+                                FeedGlyph(feed: feed, size: 16, radius: 3),
+                                const SizedBox(width: 7),
                                 Flexible(
                                   child: Text(
                                     feed?.title ?? '',
-                                    style: mutedStyle(
-                                      context,
-                                      size: 11.5,
-                                      weight: FontWeight.w600,
-                                    ),
                                     overflow: TextOverflow.ellipsis,
+                                    style: uiStyle(
+                                      size: 12.5,
+                                      weight: FontWeight.w500,
+                                      color: mutedOf(context),
+                                    ),
                                   ),
                                 ),
-                                const SizedBox(width: 7),
-                                Text('·', style: mutedStyle(context, size: 11)),
-                                const SizedBox(width: 7),
+                                const Spacer(),
                                 Text(
                                   relativeTime(article.time),
-                                  style: mutedStyle(context, size: 11.5),
-                                ),
-                                const SizedBox(width: 7),
-                                Text('·', style: mutedStyle(context, size: 11)),
-                                const SizedBox(width: 7),
-                                Text(
-                                  readingTime(article),
-                                  style: mutedStyle(context, size: 11.5),
+                                  style: uiStyle(
+                                    size: 11.5,
+                                    color: mutedOf(context),
+                                  ),
                                 ),
                               ],
                             ),
-                            if (article.categories.isNotEmpty) ...[
-                              const SizedBox(height: 10),
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 4,
-                                children: [
-                                  for (final category
-                                      in article.categories.take(4))
-                                    Pill(label: '#$category', color: flowMuted),
+                            const SizedBox(height: 7),
+                            Row(
+                              children: [
+                                Text(
+                                  readingTime(article),
+                                  style: uiStyle(
+                                    size: 11.5,
+                                    color: mutedOf(context),
+                                  ),
+                                ),
+                                if (article.categories.isNotEmpty) ...[
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      article.categories
+                                          .take(5)
+                                          .map((category) => '#$category')
+                                          .join('   '),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: uiStyle(
+                                        size: 11.5,
+                                        weight: FontWeight.w500,
+                                        color: flowOrange,
+                                      ),
+                                    ),
+                                  ),
                                 ],
-                              ),
-                            ],
-                            const SizedBox(height: 20),
+                              ],
+                            ),
+                            const SizedBox(height: 24),
                             _summaryCard(context, state, article),
                             if (state.translationOpen &&
                                 state.translate.articleId == article.id) ...[
@@ -180,7 +194,7 @@ class _ReaderState extends State<Reader> {
               left: 0,
               right: 0,
               bottom: 0,
-              child: _articleNav(context, state, article),
+              child: _mobileActionBar(context, state, article),
             ),
           _readingProgress(context),
           if (_showTop)
@@ -191,9 +205,9 @@ class _ReaderState extends State<Reader> {
                 opacity: 1,
                 duration: const Duration(milliseconds: 160),
                 child: Material(
-                  color: dark ? const Color(0xFF292621) : Colors.white,
-                  shape: const CircleBorder(),
-                  elevation: 3,
+                  color: raisedOf(context),
+                  shape: CircleBorder(side: BorderSide(color: lineOf(context))),
+                  elevation: 0,
                   child: AppIconButton(
                     icon: Icons.arrow_upward_rounded,
                     tooltip: '回到顶部',
@@ -251,46 +265,93 @@ class _ReaderState extends State<Reader> {
     );
   }
 
-  Widget _articleNav(BuildContext context, AppState state, Article article) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+  Widget _mobileTopBar(
+    BuildContext context,
+    AppState state,
+    Article article,
+    Feed? feed,
+  ) {
+    return Container(
+      height: 56,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        color: paperOf(context),
+        border: Border(bottom: BorderSide(color: lineOf(context))),
+      ),
+      child: Row(
+        children: [
+          AppIconButton(
+            icon: Icons.arrow_back_rounded,
+            tooltip: '返回列表',
+            onPressed: widget.onBack,
+          ),
+          const SizedBox(width: 2),
+          FeedGlyph(feed: feed, size: 18, radius: 3),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              feed?.title ?? '',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: uiStyle(
+                size: 13.5,
+                weight: FontWeight.w500,
+                color: inkOf(context),
+              ),
+            ),
+          ),
+          AppIconButton(
+            icon: article.starred
+                ? Icons.star_rounded
+                : Icons.star_border_rounded,
+            tooltip: article.starred ? '取消收藏' : '收藏',
+            active: article.starred,
+            onPressed: () => state.toggleStar(article),
+          ),
+          _moreMenu(context, state, article),
+        ],
+      ),
+    );
+  }
+
+  Widget _mobileActionBar(
+    BuildContext context,
+    AppState state,
+    Article article,
+  ) {
     final articles = state.visibleArticles;
     final index = articles.indexWhere((item) => item.id == article.id);
     final hasPrevious = index > 0;
     final hasNext = index >= 0 && index < articles.length - 1;
-    Widget button(
-      IconData icon,
-      String label,
-      bool enabled,
-      VoidCallback onTap,
-    ) {
-      return InkWell(
-        onTap: enabled ? onTap : null,
-        child: Center(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+    final speech = context.watch<SpeechService>();
+    final speaking = speech.isSpeaking(article.id);
+
+    Widget action({
+      required IconData icon,
+      required String label,
+      required VoidCallback? onTap,
+      bool active = false,
+    }) {
+      final color = onTap == null
+          ? mutedOf(context).withValues(alpha: 0.4)
+          : active
+          ? accentTextOf(context)
+          : mutedOf(context);
+      return Expanded(
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                icon,
-                size: 17,
-                color: enabled
-                    ? (dark ? const Color(0xFFE9E3D9) : const Color(0xFF4A453D))
-                    : (dark
-                          ? const Color(0xFF5A544B)
-                          : const Color(0xFFB6AFA3)),
-              ),
-              const SizedBox(width: 5),
+              Icon(icon, size: 21, color: color),
+              const SizedBox(height: 3),
               Text(
                 label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: enabled
-                      ? (dark
-                            ? const Color(0xFFE9E3D9)
-                            : const Color(0xFF4A453D))
-                      : (dark
-                            ? const Color(0xFF5A544B)
-                            : const Color(0xFFB6AFA3)),
+                maxLines: 1,
+                style: uiStyle(
+                  size: 11,
+                  weight: active ? FontWeight.w600 : FontWeight.w500,
+                  color: color,
                 ),
               ),
             ],
@@ -300,43 +361,96 @@ class _ReaderState extends State<Reader> {
     }
 
     return Material(
-      color: dark ? const Color(0xFF211E1A) : flowPaper,
+      color: paperOf(context),
       child: SafeArea(
         top: false,
         child: Container(
-          height: 50,
+          height: 62,
           decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(color: dark ? const Color(0xFF3A342C) : flowLine),
-            ),
+            border: Border(top: BorderSide(color: lineOf(context))),
           ),
           child: Row(
             children: [
-              Expanded(
-                child: button(
-                  Icons.chevron_left_rounded,
-                  '上一篇',
-                  hasPrevious,
-                  () => state.selectRelativeArticle(-1),
+              action(
+                icon: Icons.chevron_left_rounded,
+                label: '上一篇',
+                onTap: hasPrevious
+                    ? () => state.selectRelativeArticle(-1)
+                    : null,
+              ),
+              action(
+                icon: Icons.auto_awesome_rounded,
+                label: '摘要',
+                active: article.aiSummary != null,
+                onTap: () => showSummarySheet(context, article),
+              ),
+              action(
+                icon: Icons.translate_rounded,
+                label: '翻译',
+                active: state.hasTranslation(article),
+                onTap: () => state.translateArticle(article),
+              ),
+              action(
+                icon: speaking
+                    ? Icons.volume_up_rounded
+                    : Icons.volume_up_outlined,
+                label: speaking ? '停止' : '收听',
+                active: speaking,
+                onTap: () => speech.toggle(
+                  article.id,
+                  articlePlainText(article),
                 ),
               ),
-              Container(
-                width: 1,
-                height: 18,
-                color: dark ? const Color(0xFF3A342C) : flowLine,
-              ),
-              Expanded(
-                child: button(
-                  Icons.chevron_right_rounded,
-                  '下一篇',
-                  hasNext,
-                  () => state.selectRelativeArticle(1),
-                ),
+              action(
+                icon: Icons.chevron_right_rounded,
+                label: '下一篇',
+                onTap: hasNext ? () => state.selectRelativeArticle(1) : null,
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _moreMenu(
+    BuildContext context,
+    AppState state,
+    Article article,
+  ) {
+    return PopupMenuButton<String>(
+      tooltip: '更多',
+      icon: Icon(
+        Icons.more_horiz_rounded,
+        size: 20,
+        color: mutedOf(context),
+      ),
+      onSelected: (value) async {
+        switch (value) {
+          case 'copy':
+            await Clipboard.setData(ClipboardData(text: article.link));
+            state.toast('链接已复制', 'success');
+          case 'open':
+            final uri = Uri.tryParse(article.link);
+            if (uri != null) {
+              await launchUrl(uri, mode: LaunchMode.externalApplication);
+            }
+          case 'read':
+            await state.markRead(article, !article.read);
+          case 'refresh':
+            unawaited(state.ensureFullText(article));
+            state.toast('正在重新抓取全文', 'info');
+        }
+      },
+      itemBuilder: (context) => [
+        const PopupMenuItem(value: 'copy', child: Text('复制链接')),
+        const PopupMenuItem(value: 'open', child: Text('在浏览器打开原文')),
+        PopupMenuItem(
+          value: 'read',
+          child: Text(article.read ? '标为未读' : '标为已读'),
+        ),
+        const PopupMenuItem(value: 'refresh', child: Text('重新抓取全文')),
+      ],
     );
   }
 
@@ -346,17 +460,14 @@ class _ReaderState extends State<Reader> {
     Article article,
     Feed? feed,
   ) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final speech = context.watch<SpeechService>();
     final speaking = speech.isSpeaking(article.id);
     return Container(
-      height: 54,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      height: 52,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF211E1A) : flowPaper,
-        border: Border(
-          bottom: BorderSide(color: dark ? const Color(0xFF3A342C) : flowLine),
-        ),
+        color: paperOf(context),
+        border: Border(bottom: BorderSide(color: lineOf(context))),
       ),
       child: Row(
         children: [
@@ -378,16 +489,17 @@ class _ReaderState extends State<Reader> {
               onPressed: () => state.setListHidden(false),
             ),
           const SizedBox(width: 4),
-          FeedGlyph(feed: feed, size: 20),
-          const SizedBox(width: 7),
+          FeedGlyph(feed: feed, size: 18, radius: 3),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               feed?.title ?? '',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
+              style: serifStyle(
+                size: 12.5,
+                weight: FontWeight.w500,
+                letterSpacing: 0.1,
               ),
             ),
           ),
@@ -425,7 +537,7 @@ class _ReaderState extends State<Reader> {
             icon: Icon(
               Icons.more_horiz_rounded,
               size: 19,
-              color: dark ? const Color(0xFFB7B0A5) : const Color(0xFF6B655D),
+              color: mutedOf(context),
             ),
             onSelected: (value) async {
               switch (value) {
@@ -457,69 +569,69 @@ class _ReaderState extends State<Reader> {
   }
 
   Widget _summaryCard(BuildContext context, AppState state, Article article) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final summary = article.aiSummary;
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
       onTap: () => showSummarySheet(context, article, mode: summary?.mode),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(13, 11, 11, 11),
-        decoration: BoxDecoration(
-          color: flowOrange.withValues(alpha: dark ? 0.08 : 0.045),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: flowOrange.withValues(alpha: 0.24)),
+        padding: const EdgeInsets.fromLTRB(14, 2, 4, 2),
+        decoration: const BoxDecoration(
+          border: Border(left: BorderSide(color: flowOrange, width: 2)),
         ),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                color: flowOrange.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(
-                Icons.auto_awesome_rounded,
-                size: 16,
-                color: flowOrange,
-              ),
-            ),
-            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      const Text(
+                      Text(
                         'AI 摘要',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
+                        style: monoStyle(
+                          size: 10.5,
+                          weight: FontWeight.w600,
+                          color: accentTextOf(context),
+                          letterSpacing: 0.8,
                         ),
                       ),
                       if (summary != null) ...[
-                        const SizedBox(width: 6),
-                        Pill(label: summaryModeLabel(summary.mode)),
+                        const SizedBox(width: 8),
+                        Text(
+                          summaryModeLabel(summary.mode),
+                          style: monoStyle(
+                            size: 9.5,
+                            color: mutedOf(context),
+                            letterSpacing: 0.4,
+                          ),
+                        ),
                       ],
                     ],
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 5),
                   Text(
                     summary == null
                         ? '用 AI 快速抓住这篇文章的重点。'
-                        : truncate(stripHtml(summary.text), 86),
+                        : truncate(stripHtml(summary.text), 96),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: mutedStyle(
-                      context,
-                      size: 11.5,
-                    ).copyWith(height: 1.5),
+                    style: serifStyle(
+                      size: 13,
+                      height: 1.55,
+                      color: inkOf(context).withValues(alpha: 0.86),
+                    ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, size: 18, color: flowMuted),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Icon(
+                Icons.chevron_right_rounded,
+                size: 17,
+                color: mutedOf(context),
+              ),
+            ),
           ],
         ),
       ),
@@ -536,11 +648,9 @@ class _ReaderState extends State<Reader> {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
       decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF27231E)
-            : Colors.white,
-        borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: Theme.of(context).dividerColor),
+        color: raisedOf(context),
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: lineOf(context)),
       ),
       child: Column(
         children: [
@@ -549,7 +659,7 @@ class _ReaderState extends State<Reader> {
               Icon(
                 running ? Icons.translate_rounded : Icons.translate_rounded,
                 size: 15,
-                color: flowMuted,
+                color: mutedOf(context),
               ),
               const SizedBox(width: 7),
               Expanded(
@@ -568,11 +678,11 @@ class _ReaderState extends State<Reader> {
                 segments: const [
                   ButtonSegment(
                     value: TranslationMode.bilingual,
-                    label: Text('双语', style: TextStyle(fontSize: 10)),
+                    label: Text('双语', style: TextStyle(fontSize: 14)),
                   ),
                   ButtonSegment(
                     value: TranslationMode.translated,
-                    label: Text('仅译文', style: TextStyle(fontSize: 10)),
+                    label: Text('仅译文', style: TextStyle(fontSize: 14)),
                   ),
                 ],
                 selected: {state.translationMode},
@@ -581,7 +691,7 @@ class _ReaderState extends State<Reader> {
                   visualDensity: VisualDensity.compact,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   textStyle: const WidgetStatePropertyAll(
-                    TextStyle(fontSize: 10),
+                    TextStyle(fontSize: 14),
                   ),
                   padding: const WidgetStatePropertyAll(
                     EdgeInsets.symmetric(horizontal: 7),
@@ -632,7 +742,6 @@ class _ReaderState extends State<Reader> {
         state.translate.articleId == article.id &&
         translatedBlocks.isNotEmpty;
     final fontSize = state.settings.fontSize.toDouble();
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final onlyTranslated = state.translationMode == TranslationMode.translated;
 
     if (blocks.isEmpty) {
@@ -642,12 +751,12 @@ class _ReaderState extends State<Reader> {
           article.summary.isEmpty || isArticleChromeText(article.summary)
               ? '这篇文章没有可显示的正文。'
               : article.summary,
-          style: TextStyle(fontSize: fontSize, height: 1.85),
+          style: serifStyle(size: fontSize, height: 1.9),
         );
       }
       return SelectableText(
         text,
-        style: TextStyle(fontSize: fontSize, height: 1.85),
+        style: serifStyle(size: fontSize, height: 1.9),
       );
     }
 
@@ -660,7 +769,7 @@ class _ReaderState extends State<Reader> {
             Padding(
               padding: const EdgeInsets.only(bottom: 18),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(2),
                 child: Image.network(
                   block.imageUrl,
                   fit: BoxFit.cover,
@@ -684,10 +793,10 @@ class _ReaderState extends State<Reader> {
             padding: EdgeInsets.only(top: block.level <= 2 ? 14 : 8, bottom: 8),
             child: Text(
               onlyTranslated && translated != null ? translated : block.text,
-              style: TextStyle(
-                fontSize: (block.level <= 2 ? fontSize + 4 : fontSize + 1),
-                fontWeight: FontWeight.w700,
-                height: 1.4,
+              style: serifStyle(
+                size: block.level <= 2 ? fontSize + 5 : fontSize + 2,
+                weight: FontWeight.w600,
+                height: 1.45,
                 letterSpacing: -0.2,
               ),
             ),
@@ -706,18 +815,15 @@ class _ReaderState extends State<Reader> {
             margin: const EdgeInsets.only(bottom: 14),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: dark ? const Color(0xFF27231E) : const Color(0xFFF2EFE8),
-              borderRadius: BorderRadius.circular(8),
+              color: raisedOf(context),
+              border: Border.all(color: lineOf(context)),
+              borderRadius: BorderRadius.circular(2),
             ),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: SelectableText(
                 block.text,
-                style: const TextStyle(
-                  fontFamily: 'Consolas',
-                  fontSize: 12.5,
-                  height: 1.6,
-                ),
+                style: monoStyle(size: 12, height: 1.65),
               ),
             ),
           ),
@@ -739,10 +845,10 @@ class _ReaderState extends State<Reader> {
           ),
           child: Text(
             block.text,
-            style: TextStyle(
-              fontSize: fontSize - 0.5,
-              height: 1.8,
-              color: mutedStyle(context).color,
+            style: serifStyle(
+              size: fontSize - 0.3,
+              height: 1.85,
+              color: mutedOf(context),
             ),
           ),
         );
@@ -752,19 +858,12 @@ class _ReaderState extends State<Reader> {
           children: [
             Padding(
               padding: EdgeInsets.only(top: fontSize * 0.6, right: 8),
-              child: Container(
-                width: 4,
-                height: 4,
-                decoration: const BoxDecoration(
-                  color: flowOrange,
-                  shape: BoxShape.circle,
-                ),
-              ),
+              child: Container(width: 4, height: 4, color: flowOrange),
             ),
             Expanded(
               child: SelectableText(
                 block.text,
-                style: TextStyle(fontSize: fontSize, height: 1.85),
+                style: serifStyle(size: fontSize, height: 1.85),
               ),
             ),
           ],
@@ -772,11 +871,7 @@ class _ReaderState extends State<Reader> {
       } else {
         paragraph = SelectableText(
           onlyTranslated && translated != null ? translated : block.text,
-          style: TextStyle(
-            fontSize: fontSize,
-            height: 1.9,
-            letterSpacing: 0.05,
-          ),
+          style: serifStyle(size: fontSize, height: 1.95, letterSpacing: 0.05),
         );
       }
       widgets.add(
@@ -810,12 +905,10 @@ class _ReaderState extends State<Reader> {
         ),
         child: SelectableText(
           text,
-          style: TextStyle(
-            fontSize: fontSize - 0.3,
-            height: 1.8,
-            color: Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFC7C0B5)
-                : const Color(0xFF5D5750),
+          style: serifStyle(
+            size: fontSize - 0.3,
+            height: 1.85,
+            color: mutedOf(context),
           ),
         ),
       ),
@@ -841,7 +934,7 @@ class _ReaderState extends State<Reader> {
             icon: const Icon(Icons.open_in_new_rounded, size: 15),
             label: Text(
               '在浏览器中打开原文${hostOf(article.link).isEmpty ? '' : ' · ${hostOf(article.link)}'}',
-              style: const TextStyle(fontSize: 12),
+              style: const TextStyle(fontSize: 14),
             ),
           ),
         ],

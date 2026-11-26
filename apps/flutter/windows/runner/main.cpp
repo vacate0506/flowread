@@ -26,13 +26,13 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
-  Win32Window::Size size(1280, 720);
+  Win32Window::Size size(1440, 900);
   if (!window.Create(L"FlowRead", origin, size)) {
     return EXIT_FAILURE;
   }
 
   // Center the window on the monitor that owns it once the real frame size is
-  // known (DPI scaling can change the initial 1280x720 request).
+  // known (DPI scaling can change the initial 1440x900 request).
   HWND window_handle = window.GetHandle();
   RECT window_rect;
   if (::GetWindowRect(window_handle, &window_rect)) {

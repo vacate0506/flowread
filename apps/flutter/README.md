@@ -39,5 +39,3 @@ lib/
 
 - Windows：`%APPDATA%\is.flowread\FlowRead\flowread.db`
 - Android：应用私有目录 `databases/flowread.db`
-
-Windows 首次启动会自动尝试复制旧版 Tauri 数据库（`%APPDATA%\is.flowread.desktop\flowread.db`）。

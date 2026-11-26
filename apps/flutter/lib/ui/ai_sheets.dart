@@ -1,14 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart' hide Text;
-
-import '../l10n/localized_text.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_state.dart';
+import '../l10n/localized_text.dart';
 import '../models.dart';
 import '../services/speech_service.dart';
 import 'theme.dart';
@@ -33,140 +30,145 @@ class SummarySheet extends StatelessWidget {
   const SummarySheet({super.key, required this.article});
   final Article article;
 
+  void _close(BuildContext context, AppState state) {
+    state.closeAi();
+    Navigator.of(context).pop();
+  }
+
+  void _openArticle(BuildContext context, AppState state) {
+    state.closeAi();
+    Navigator.of(context).pop();
+    state.selectArticle(article);
+  }
+
+  String _summarySpeechText(String markdown) {
+    return markdown
+        .replaceAllMapped(
+          RegExp(r'\[([^\]]+)\]\([^)]*\)'),
+          (match) => match.group(1) ?? '',
+        )
+        .replaceAll(RegExp(r'^#{1,6}\s*', multiLine: true), '')
+        .replaceAll(RegExp(r'^\s*[-*+]\s*', multiLine: true), '')
+        .replaceAll(RegExp(r'^\s*>\s?', multiLine: true), '')
+        .replaceAll(RegExp(r'[*_`~]'), '')
+        .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+        .trim();
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final ai = state.ai;
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final feed = state.feedById(article.feedId);
     final speech = context.watch<SpeechService>();
-    final speaking = speech.isSpeaking('summary-${article.id}');
+    final speechId = 'summary:${article.id}';
+    final speaking = speech.isSpeaking(speechId);
     final text = ai.articleId == article.id
         ? ai.text
         : (article.aiSummary?.text ?? '');
+    final speechText = _summarySpeechText(text);
+    final ink = inkOf(context);
+    final muted = mutedOf(context);
+    final paper = paperOf(context);
+
     return Container(
-      color: dark ? const Color(0xFF27231E) : Colors.white,
+      color: paper,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 14, 8, 10),
+            padding: const EdgeInsets.fromLTRB(18, 13, 10, 11),
             child: Row(
               children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: flowOrange.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.auto_awesome_rounded,
-                    size: 16,
-                    color: flowOrange,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                const Expanded(
+                FeedGlyph(feed: feed, size: 20, radius: 3),
+                const SizedBox(width: 8),
+                Expanded(
                   child: Text(
-                    'AI 摘要',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                    feed?.title ?? '订阅文章',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600,
+                      color: ink,
+                    ),
                   ),
-                ),
-                AppIconButton(
-                  icon: speaking
-                      ? Icons.stop_circle_outlined
-                      : Icons.volume_up_outlined,
-                  tooltip: speaking ? '停止收听' : '收听摘要',
-                  active: speaking,
-                  onPressed: text.trim().isEmpty
-                      ? null
-                      : () => context.read<SpeechService>().toggle(
-                          'summary-${article.id}',
-                          text.replaceAll(RegExp(r'[#*`>_-]'), ''),
-                        ),
                 ),
                 AppIconButton(
                   icon: Icons.close_rounded,
                   tooltip: '关闭',
-                  onPressed: () {
-                    state.closeAi();
-                    Navigator.of(context).pop();
-                  },
+                  onPressed: () => _close(context, state),
                 ),
               ],
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+            padding: const EdgeInsets.fromLTRB(18, 1, 18, 14),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                article.title,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: serifStyle(
+                  size: 17,
+                  height: 1.34,
+                  weight: FontWeight.w600,
+                  letterSpacing: -0.1,
+                  color: ink,
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 2),
             child: Row(
               children: [
-                Expanded(
-                  child: Text(
-                    article.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: mutedStyle(context, size: 11.5),
-                  ),
+                const Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 14,
+                  color: flowOrange,
                 ),
-                const SizedBox(width: 10),
-                SegmentedButton<SummaryMode>(
-                  segments: const [
-                    ButtonSegment(
-                      value: SummaryMode.tldr,
-                      label: Text('速览', style: TextStyle(fontSize: 10.5)),
-                    ),
-                    ButtonSegment(
-                      value: SummaryMode.keyPoints,
-                      label: Text('要点', style: TextStyle(fontSize: 10.5)),
-                    ),
-                    ButtonSegment(
-                      value: SummaryMode.detailed,
-                      label: Text('详解', style: TextStyle(fontSize: 10.5)),
-                    ),
-                  ],
-                  selected: {ai.mode},
-                  showSelectedIcon: false,
-                  style: const ButtonStyle(
-                    visualDensity: VisualDensity.compact,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    padding: WidgetStatePropertyAll(
-                      EdgeInsets.symmetric(horizontal: 8),
-                    ),
+                const SizedBox(width: 5),
+                Text(
+                  'AI 摘要',
+                  style: monoStyle(
+                    size: 11,
+                    color: flowOrange,
+                    letterSpacing: 0.4,
+                    weight: FontWeight.w600,
                   ),
-                  onSelectionChanged: (value) {
-                    if (ai.status == AiStatus.running) return;
-                    unawaited(state.summarize(article, value.first));
-                  },
                 ),
               ],
             ),
           ),
           if (ai.status == AiStatus.running)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(2),
-              child: const LinearProgressIndicator(minHeight: 2.5),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(18, 6, 18, 0),
+              child: LinearProgressIndicator(minHeight: 2),
             ),
           Flexible(
             child: Builder(
               builder: (context) {
                 if (ai.status == AiStatus.error && ai.articleId == article.id) {
                   return Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+                    padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           Icons.error_outline_rounded,
-                          size: 34,
-                          color: const Color(0xFFD4553D),
+                          size: 30,
+                          color: flowDanger,
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 8),
                         Text(
                           ai.error ?? '生成失败',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 12.5, height: 1.6),
+                          style: serifStyle(size: 13, height: 1.6, color: ink),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
                         Wrap(
                           spacing: 8,
                           children: [
@@ -191,42 +193,47 @@ class SummarySheet extends StatelessWidget {
                 }
                 if (text.trim().isEmpty) {
                   return const Padding(
-                    padding: EdgeInsets.all(34),
+                    padding: EdgeInsets.all(30),
                     child: Center(
                       child: SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.2),
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       ),
                     ),
                   );
                 }
                 return SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
+                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
                   child: MarkdownBody(
                     data: text,
                     selectable: true,
                     styleSheet: MarkdownStyleSheet(
-                      p: const TextStyle(fontSize: 13.2, height: 1.75),
-                      h1: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                      p: serifStyle(size: 14.5, height: 1.7, color: ink),
+                      listBullet: serifStyle(
+                        size: 14.5,
+                        height: 1.7,
+                        color: ink,
                       ),
-                      h2: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                      h1: serifStyle(
+                        size: 18,
+                        weight: FontWeight.w600,
+                        color: ink,
                       ),
-                      h3: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                      h2: serifStyle(
+                        size: 16,
+                        weight: FontWeight.w600,
+                        color: ink,
                       ),
-                      listBullet: const TextStyle(fontSize: 13.2, height: 1.75),
+                      h3: serifStyle(
+                        size: 14.5,
+                        weight: FontWeight.w600,
+                        color: ink,
+                      ),
+                      code: monoStyle(size: 12, color: ink),
                       blockquoteDecoration: BoxDecoration(
                         border: Border(
-                          left: BorderSide(
-                            color: flowOrange.withValues(alpha: 0.5),
-                            width: 3,
-                          ),
+                          left: BorderSide(color: flowOrange, width: 2),
                         ),
                       ),
                     ),
@@ -236,43 +243,39 @@ class SummarySheet extends StatelessWidget {
             ),
           ),
           Container(
-            padding: const EdgeInsets.fromLTRB(14, 9, 14, 10),
+            padding: const EdgeInsets.fromLTRB(16, 9, 14, 11),
             decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(color: Theme.of(context).dividerColor),
-              ),
+              border: Border(top: BorderSide(color: lineOf(context))),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  ai.status == AiStatus.running
-                      ? '正在生成…'
-                      : '由 ${article.aiSummary?.model ?? state.settings.ai.model} 生成',
-                  style: mutedStyle(context, size: 10.5),
+                  'AI 根据 Feed 文本生成摘要',
+                  style: TextStyle(fontSize: 10.5, color: muted),
                 ),
-                const Spacer(),
-                if (text.trim().isNotEmpty && ai.status != AiStatus.running)
-                  TextButton.icon(
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: text));
-                      state.toast('摘要已复制', 'success');
-                    },
-                    icon: const Icon(Icons.copy_rounded, size: 14),
-                    label: const Text('复制', style: TextStyle(fontSize: 11.5)),
-                  ),
-                const SizedBox(width: 4),
-                TextButton.icon(
-                  onPressed: () async {
-                    final uri = Uri.tryParse(article.link);
-                    if (uri != null) {
-                      await launchUrl(
-                        uri,
-                        mode: LaunchMode.externalApplication,
-                      );
-                    }
-                  },
-                  icon: const Icon(Icons.open_in_new_rounded, size: 14),
-                  label: const Text('打开原文', style: TextStyle(fontSize: 11.5)),
+                const SizedBox(height: 9),
+                Row(
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: speechText.isEmpty
+                          ? null
+                          : () => speech.toggle(speechId, speechText),
+                      icon: Icon(
+                        speaking
+                            ? Icons.stop_circle_outlined
+                            : Icons.volume_up_outlined,
+                        size: 15,
+                      ),
+                      label: Text(speaking ? '停止收听' : '收听摘要'),
+                    ),
+                    const Spacer(),
+                    FilledButton.icon(
+                      onPressed: () => _openArticle(context, state),
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 15),
+                      label: const Text('打开文章'),
+                    ),
+                  ],
                 ),
               ],
             ),

@@ -5,11 +5,13 @@ import 'dart:math';
 import 'package:collection/collection.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'ai_prompts.dart';
 import 'article_content.dart';
+import 'feed_errors.dart';
 import 'feed_parser.dart';
 import 'network.dart';
 import 'opml.dart';
@@ -214,6 +216,14 @@ class AppState extends ChangeNotifier {
       _normalizeOrder();
       loadState = LoadState.ready;
       notifyListeners();
+      if (!settings.onboardingDone) {
+        if (feeds.isEmpty) {
+          unawaited(_bootstrapSampleFeeds());
+        } else {
+          settings.onboardingDone = true;
+          unawaited(_repository.putSettings(settings));
+        }
+      }
       final interval = settings.refreshMinutes * 60 * 1000;
       final last = feeds.fold<int>(
         0,
@@ -229,6 +239,22 @@ class AppState extends ChangeNotifier {
       error = exception.toString();
       notifyListeners();
       toast(error!, 'error');
+    }
+  }
+
+  Future<void> _bootstrapSampleFeeds() async {
+    if (_importInProgress > 0) return;
+    try {
+      final raw = await rootBundle.loadString('assets/sample-feeds.opml');
+      final result = await importOpml(raw, allowUnverified: true);
+      if (result.feeds > 0) {
+        settings.onboardingDone = true;
+        await _repository.putSettings(settings);
+        notifyListeners();
+        unawaited(refreshAll());
+      }
+    } catch (exception) {
+      toast('载入示例订阅失败：$exception', 'error');
     }
   }
 
@@ -345,7 +371,7 @@ class AppState extends ChangeNotifier {
   void selectArticle(Article? article) {
     selectedArticle = article;
     notifyListeners();
-    if (article != null && !article.read && settings.markReadOnOpen) {
+    if (article != null && !article.read) {
       unawaited(markRead(article, true));
     }
   }
@@ -405,6 +431,10 @@ class AppState extends ChangeNotifier {
   ToastMessage toast(String message, [String kind = 'info']) {
     final item = ToastMessage(uid('toast'), message, kind);
     toasts.add(item);
+    while (toasts.length > 4) {
+      final oldest = toasts.removeAt(0);
+      _toastTimers.remove(oldest.id)?.cancel();
+    }
     notifyListeners();
     _toastTimers[item.id]?.cancel();
     _toastTimers[item.id] = Timer(const Duration(milliseconds: 4200), () {
@@ -544,7 +574,7 @@ class AppState extends ChangeNotifier {
         notifyListeners();
         return 0;
       }
-      feed.lastError = exception.toString();
+      feed.lastError = feedErrorMessage(exception);
       await _repository.putFeed(feed);
       notifyListeners();
       rethrow;
@@ -590,8 +620,10 @@ class AppState extends ChangeNotifier {
   Future<void> markRead(Article article, bool read) async {
     if (article.read == read) return;
     article.read = read;
-    await _repository.putArticle(article);
+    // Reflect the dot and unread counters immediately; persistence can finish
+    // in the background without delaying the tap feedback.
     notifyListeners();
+    await _repository.putArticle(article);
   }
 
   Future<void> toggleStar(Article article) async {
@@ -874,7 +906,7 @@ class AppState extends ChangeNotifier {
           skipped.add({
             'title': opmlFeed.title,
             'url': opmlFeed.xmlUrl,
-            'error': exception.toString(),
+            'error': feedErrorMessage(exception),
           });
         }
       }

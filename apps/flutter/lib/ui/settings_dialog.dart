@@ -8,6 +8,8 @@ import '../core/app_state.dart';
 
 import '../core/network.dart';
 
+import '../l10n/app_localizations.dart';
+
 import '../l10n/localized_text.dart';
 
 import '../models.dart';
@@ -16,11 +18,22 @@ import 'theme.dart';
 
 import 'widgets.dart';
 
+const List<({String code, String label})> _languages = [
+  (code: 'zh-CN', label: '简体中文'),
+  (code: 'zh-TW', label: '繁體中文'),
+  (code: 'en', label: 'English'),
+  (code: 'ja', label: '日本語'),
+  (code: 'ko', label: '한국어'),
+  (code: 'fr', label: 'Français'),
+  (code: 'de', label: 'Deutsch'),
+  (code: 'es', label: 'Español'),
+];
+
 Future<void> showSettingsDialog(BuildContext context) {
   return showDialog<void>(
     context: context,
 
-    barrierDismissible: false,
+    barrierDismissible: true,
 
     barrierColor: Colors.black.withValues(alpha: 0.45),
 
@@ -37,30 +50,30 @@ ThemeData _settingsTheme(BuildContext context) {
 
   final text = base.textTheme;
 
-  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(8));
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(3));
 
   const cursor = WidgetStatePropertyAll(SystemMouseCursors.click);
 
   final light = base.brightness == Brightness.light;
 
   final controlBorder = BorderSide(
-    color: light ? const Color(0xFFDEDEDE) : const Color(0xFF4A453D),
+    color: light ? flowLine : const Color(0xFF41463A),
   );
 
   final controlShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(8),
+    borderRadius: BorderRadius.circular(3),
   );
 
   return base.copyWith(
     textTheme: text.copyWith(
-      bodyLarge: (text.bodyLarge ?? const TextStyle()).copyWith(fontSize: 13.5),
+      bodyLarge: (text.bodyLarge ?? const TextStyle()).copyWith(fontSize: 13),
 
       bodyMedium: (text.bodyMedium ?? const TextStyle()).copyWith(
-        fontSize: 12.5,
+        fontSize: 14,
       ),
 
       labelLarge: (text.labelLarge ?? const TextStyle()).copyWith(
-        fontSize: 12.5,
+        fontSize: 14,
 
         fontWeight: FontWeight.w500,
       ),
@@ -69,30 +82,30 @@ ThemeData _settingsTheme(BuildContext context) {
     inputDecorationTheme: base.inputDecorationTheme.copyWith(
       isDense: true,
 
-      constraints: const BoxConstraints.tightFor(height: 32),
+      constraints: const BoxConstraints(minHeight: 40),
 
-      contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
 
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(3),
 
         borderSide: controlBorder,
       ),
 
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(3),
 
         borderSide: controlBorder,
       ),
 
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(3),
 
         borderSide: controlBorder,
       ),
 
       disabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(3),
 
         borderSide: controlBorder,
       ),
@@ -100,9 +113,9 @@ ThemeData _settingsTheme(BuildContext context) {
 
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll(Size(0, 32)),
+        minimumSize: const WidgetStatePropertyAll(Size(0, 40)),
 
-        maximumSize: const WidgetStatePropertyAll(Size(double.infinity, 32)),
+        maximumSize: const WidgetStatePropertyAll(Size(double.infinity, 40)),
 
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
 
@@ -140,21 +153,33 @@ ThemeData _settingsTheme(BuildContext context) {
       side: controlBorder,
     ),
 
-    switchTheme: base.switchTheme.copyWith(
+    switchTheme: SwitchThemeData(
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      thumbColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) return Colors.white;
+        return light ? Colors.white : const Color(0xFFDDD6C8);
+      }),
+      trackColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) return flowOrange;
+        return light ? const Color(0xFFD3CABB) : const Color(0xFF4C5447);
+      }),
+      trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) return flowOrange;
+        return light ? flowLine : const Color(0xFF646D5A);
+      }),
     ),
 
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(0, 32),
-        maximumSize: const Size(double.infinity, 32),
+        minimumSize: const Size(0, 40),
+        maximumSize: const Size(double.infinity, 40),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
 
         visualDensity: VisualDensity.standard,
 
         padding: const EdgeInsets.symmetric(horizontal: 10),
 
-        textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
 
         shape: shape,
       ).copyWith(mouseCursor: cursor),
@@ -162,8 +187,8 @@ ThemeData _settingsTheme(BuildContext context) {
 
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, 32),
-        maximumSize: const Size(double.infinity, 32),
+        minimumSize: const Size(0, 40),
+        maximumSize: const Size(double.infinity, 40),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
 
         visualDensity: VisualDensity.standard,
@@ -172,7 +197,7 @@ ThemeData _settingsTheme(BuildContext context) {
 
         foregroundColor: base.colorScheme.onSurface,
 
-        textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
 
         side: controlBorder,
 
@@ -182,15 +207,15 @@ ThemeData _settingsTheme(BuildContext context) {
 
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        minimumSize: const Size(0, 32),
-        maximumSize: const Size(double.infinity, 32),
+        minimumSize: const Size(0, 40),
+        maximumSize: const Size(double.infinity, 40),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
 
         visualDensity: VisualDensity.standard,
 
         padding: const EdgeInsets.symmetric(horizontal: 10),
 
-        textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
 
         shape: shape,
       ).copyWith(mouseCursor: cursor),
@@ -198,8 +223,25 @@ ThemeData _settingsTheme(BuildContext context) {
   );
 }
 
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key, required this.onClose});
+
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return Theme(
+      data: _settingsTheme(context),
+      child: SettingsDialog(page: true, onClose: onClose),
+    );
+  }
+}
+
 class SettingsDialog extends StatefulWidget {
-  const SettingsDialog({super.key});
+  const SettingsDialog({super.key, this.page = false, this.onClose});
+
+  final bool page;
+  final VoidCallback? onClose;
 
   @override
   State<SettingsDialog> createState() => _SettingsDialogState();
@@ -226,7 +268,6 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
   late bool _proxyEnabled;
 
-  late bool _markRead;
 
   late bool _autoExtract;
 
@@ -274,7 +315,12 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
     final settings = context.read<AppState>().settings;
 
-    _provider = settings.ai.provider;
+    _provider =
+        settings.ai.provider == 'custom' &&
+            settings.ai.baseUrl.contains('api.deepseek.com') &&
+            settings.ai.model.startsWith('deepseek')
+        ? 'deepseek'
+        : settings.ai.provider;
 
     _baseUrl = TextEditingController(text: settings.ai.baseUrl);
 
@@ -294,7 +340,6 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
     _theme = settings.theme;
 
-    _markRead = settings.markReadOnOpen;
 
     _autoExtract = settings.autoExtract;
 
@@ -358,7 +403,6 @@ class _SettingsDialogState extends State<SettingsDialog> {
       ..aiLanguage = _aiLanguage
       ..targetLanguage = _targetLanguage
       ..fontSize = _fontSize
-      ..markReadOnOpen = _markRead
       ..autoExtract = _autoExtract
       ..refreshMinutes = _refreshMinutes
       ..proxy = ProxySettings(
@@ -371,7 +415,11 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
     if (!mounted) return;
 
-    Navigator.of(context).pop();
+    if (widget.page) {
+      widget.onClose?.call();
+    } else {
+      Navigator.of(context).pop();
+    }
   }
 
   Future<void> _testConnection() async {
@@ -522,6 +570,59 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
     final height = MediaQuery.sizeOf(context).height;
 
+    final content = Material(
+      color: colors.background,
+
+      clipBehavior: Clip.antiAlias,
+
+      borderRadius: BorderRadius.circular(4),
+
+      child: Column(
+        children: [
+          _header(colors),
+
+          Divider(height: 1, color: colors.border),
+
+          Expanded(
+            child: SingleChildScrollView(
+              padding: widget.page
+                  ? const EdgeInsets.fromLTRB(16, 14, 16, 24)
+                  : const EdgeInsets.fromLTRB(20, 14, 20, 20),
+
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+
+                children: [
+                  _appearance(context, state, colors),
+
+                  _reading(context, colors),
+
+                  _ai(context, state, colors),
+
+                  _network(context, colors),
+
+                  _data(context, state, colors),
+
+                  _about(context, state, colors),
+                ],
+              ),
+            ),
+          ),
+
+          Divider(height: 1, color: colors.border),
+
+          _footer(context, colors),
+        ],
+      ),
+    );
+
+    if (widget.page) {
+      return Material(
+        color: colors.background,
+        child: SafeArea(child: content),
+      );
+    }
+
     return Dialog(
       elevation: 0,
 
@@ -530,56 +631,64 @@ class _SettingsDialogState extends State<SettingsDialog> {
       insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
 
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 860, maxHeight: height * 0.9),
-
-        child: Material(
-          color: colors.background,
-
-          clipBehavior: Clip.antiAlias,
-
-          borderRadius: BorderRadius.circular(16),
-
-          child: Column(
-            children: [
-              _header(colors),
-
-              Divider(height: 1, color: colors.border),
-
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-
-                    children: [
-                      _appearance(context, state, colors),
-
-                      _reading(context, colors),
-
-                      _ai(context, state, colors),
-
-                      _network(context, colors),
-
-                      _data(context, state, colors),
-
-                      _about(context, state, colors),
-                    ],
-                  ),
-                ),
-              ),
-
-              Divider(height: 1, color: colors.border),
-
-              _footer(context, colors),
-            ],
-          ),
+        constraints: BoxConstraints(
+          maxWidth: FlowLayout.settingsMax,
+          maxHeight: height * 0.9,
         ),
+
+        child: content,
       ),
     );
   }
 
   Widget _header(_DialogColors colors) {
+    if (widget.page) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 16, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            IconButton(
+              tooltip: '返回',
+              onPressed: widget.onClose ?? () => Navigator.of(context).pop(),
+              icon: Icon(
+                Icons.arrow_back_rounded,
+                size: 22,
+                color: colors.text,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '设置',
+                    style: serifStyle(
+                      size: 27,
+                      weight: FontWeight.w600,
+                      letterSpacing: -0.4,
+                      color: colors.text,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '所有数据保存在本地设备，API Key 仅发送到你配置的 AI 服务。',
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.5,
+                      color: colors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 10, 12),
 
@@ -595,11 +704,10 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 Text(
                   '设置',
 
-                  style: TextStyle(
-                    fontSize: 17,
-
-                    fontWeight: FontWeight.w600,
-
+                  style: serifStyle(
+                    size: 22,
+                    weight: FontWeight.w600,
+                    letterSpacing: -0.3,
                     color: colors.text,
                   ),
                 ),
@@ -609,7 +717,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 Text(
                   '所有数据保存在本地设备，API Key 仅发送到你配置的 AI 服务。',
 
-                  style: TextStyle(fontSize: 11.5, color: colors.muted),
+                  style: TextStyle(fontSize: 14, color: colors.muted),
                 ),
               ],
             ),
@@ -622,7 +730,8 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
             showTooltip: false,
 
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed:
+                widget.onClose ?? () => Navigator.of(context).pop(),
           ),
         ],
       ),
@@ -630,12 +739,30 @@ class _SettingsDialogState extends State<SettingsDialog> {
   }
 
   Widget _footer(BuildContext context, _DialogColors colors) {
+    if (widget.page) {
+      return SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: _saving ? null : _save,
+              child: Text(_saving ? '保存中…' : '完成'),
+            ),
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
 
       child: Row(
         children: [
-          Text('v0.1.0', style: TextStyle(fontSize: 11, color: colors.muted)),
+          Text(
+            'V0.1.0',
+            style: monoStyle(size: 9, color: colors.muted, letterSpacing: 0.6),
+          ),
 
           const Spacer(),
 
@@ -727,7 +854,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   '正文字号',
 
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 14,
 
                     fontWeight: FontWeight.w500,
 
@@ -740,7 +867,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 Text(
                   '${_fontSize.round()} px',
 
-                  style: TextStyle(fontSize: 11, color: colors.muted),
+                  style: TextStyle(fontSize: 12.5, color: colors.muted),
                 ),
               ],
             ),
@@ -766,12 +893,12 @@ class _SettingsDialogState extends State<SettingsDialog> {
             Container(
               width: double.infinity,
 
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
 
               decoration: BoxDecoration(
                 color: colors.subtle,
 
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(3),
 
                 border: Border.all(color: colors.border),
               ),
@@ -790,22 +917,6 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
   Widget _reading(BuildContext context, _DialogColors colors) {
     return _section('阅读', Icons.chrome_reader_mode_outlined, colors, [
-      _row(
-        context,
-
-        '打开文章时自动标记已读',
-
-        colors,
-
-        _smallSwitch(
-          value: _markRead,
-
-          onChanged: (value) => setState(() => _markRead = value),
-        ),
-
-        caption: '关闭后需要手动点击「标为已读」。',
-      ),
-
       _row(
         context,
 
@@ -832,26 +943,51 @@ class _SettingsDialogState extends State<SettingsDialog> {
         DropdownButtonFormField<int>(
           mouseCursor: SystemMouseCursors.click,
 
+          isExpanded: true,
+
+          padding: EdgeInsets.zero,
+
+          iconSize: 18,
+
+          borderRadius: BorderRadius.circular(3),
+
           initialValue: [0, 15, 30, 60, 120].contains(_refreshMinutes)
               ? _refreshMinutes
               : 30,
 
-          items: const [
-            DropdownMenuItem(value: 0, child: Text('关闭')),
+          items: [
+            DropdownMenuItem(
+              value: 0,
+              child: _localizedDropdownText(context.tr('关闭')),
+            ),
 
-            DropdownMenuItem(value: 15, child: Text('每 15 分钟')),
+            DropdownMenuItem(
+              value: 15,
+              child: _localizedDropdownText(context.tr('每 15 分钟')),
+            ),
 
-            DropdownMenuItem(value: 30, child: Text('每 30 分钟')),
+            DropdownMenuItem(
+              value: 30,
+              child: _localizedDropdownText(context.tr('每 30 分钟')),
+            ),
 
-            DropdownMenuItem(value: 60, child: Text('每 1 小时')),
+            DropdownMenuItem(
+              value: 60,
+              child: _localizedDropdownText(context.tr('每 1 小时')),
+            ),
 
-            DropdownMenuItem(value: 120, child: Text('每 2 小时')),
+            DropdownMenuItem(
+              value: 120,
+              child: _localizedDropdownText(context.tr('每 2 小时')),
+            ),
           ],
 
           onChanged: (value) => setState(() => _refreshMinutes = value ?? 30),
         ),
 
         caption: '打开应用时按此间隔刷新订阅。',
+
+        width: _dropdownWidth(context, _refreshLabel(context)),
       ),
     ]);
   }
@@ -870,9 +1006,20 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
           mouseCursor: SystemMouseCursors.click,
 
+          isExpanded: true,
+
+          padding: EdgeInsets.zero,
+
+          iconSize: 18,
+
+          borderRadius: BorderRadius.circular(3),
+
           items: [
             for (final entry in _providers.entries)
-              DropdownMenuItem(value: entry.key, child: Text(entry.value.$1)),
+              DropdownMenuItem(
+                value: entry.key,
+                child: _localizedDropdownText(entry.value.$1),
+              ),
           ],
 
           onChanged: (value) {
@@ -892,7 +1039,10 @@ class _SettingsDialogState extends State<SettingsDialog> {
           },
         ),
 
-        width: 300,
+        width: _dropdownWidth(
+          context,
+          context.tr(_providers[_provider]!.$1),
+        ),
       ),
 
       _row(
@@ -905,7 +1055,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
         TextField(
           controller: _baseUrl,
 
-          style: const TextStyle(fontSize: 12.5),
+          style: const TextStyle(fontSize: 14),
 
           decoration: const InputDecoration(
             hintText: 'https://api.deepseek.com/v1',
@@ -914,7 +1064,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
           ),
         ),
 
-        width: 360,
+        width: 260,
       ),
 
       _row(
@@ -929,7 +1079,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
           obscureText: _obscureKey,
 
-          style: const TextStyle(fontSize: 12.5),
+          style: const TextStyle(fontSize: 14),
 
           decoration: InputDecoration(
             hintText: 'sk-...',
@@ -952,7 +1102,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
           ),
         ),
 
-        width: 360,
+        width: 260,
 
         caption: '仅保存在本机数据库',
       ),
@@ -980,6 +1130,12 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
                 isExpanded: true,
 
+                padding: EdgeInsets.zero,
+
+                iconSize: 18,
+
+                borderRadius: BorderRadius.circular(3),
+
                 hint: const Text('选择或自定义模型'),
 
                 items: [
@@ -987,13 +1143,13 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     DropdownMenuItem(
                       value: model,
 
-                      child: Text(model, overflow: TextOverflow.ellipsis),
+                      child: _dropdownText(model),
                     ),
 
-                  const DropdownMenuItem(
+                  DropdownMenuItem(
                     value: _customModel,
 
-                    child: Text('自定义…'),
+                    child: _localizedDropdownText('自定义…'),
                   ),
                 ],
 
@@ -1016,12 +1172,26 @@ class _SettingsDialogState extends State<SettingsDialog> {
             OutlinedButton(
               onPressed: _busy ? null : _loadModels,
 
-              child: Text(_busy ? '获取中…' : '获取模型'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(84, 40),
+
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+
+                textStyle: const TextStyle(fontSize: 13),
+              ),
+
+              child: _busy
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(context.tr('获取模型')),
             ),
           ],
         ),
 
-        width: 360,
+        width: _dropdownWidth(context, _model.text.trim()) + 108,
       ),
 
       _row(
@@ -1064,22 +1234,34 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
           mouseCursor: SystemMouseCursors.click,
 
-          items: const [
-            DropdownMenuItem(value: 'auto', child: Text('跟随原文')),
+          isExpanded: true,
 
-            DropdownMenuItem(value: 'zh-CN', child: Text('简体中文')),
+          padding: EdgeInsets.zero,
 
-            DropdownMenuItem(value: 'zh-TW', child: Text('繁體中文')),
+          iconSize: 18,
 
-            DropdownMenuItem(value: 'en', child: Text('English')),
+          borderRadius: BorderRadius.circular(3),
 
-            DropdownMenuItem(value: 'ja', child: Text('日本語')),
+          items: [
+            DropdownMenuItem(
+              value: 'auto',
+              child: _dropdownText(context.tr('跟随原文')),
+            ),
+
+            for (final language in _languages)
+              DropdownMenuItem(
+                value: language.code,
+                child: _dropdownText(language.label),
+              ),
           ],
 
           onChanged: (value) => setState(() => _aiLanguage = value ?? 'auto'),
         ),
 
-        width: 230,
+        width: _languageDropdownWidth(
+          context,
+          _languageLabel(context, _aiLanguage),
+        ),
       ),
 
       _row(
@@ -1094,23 +1276,30 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
           mouseCursor: SystemMouseCursors.click,
 
-          items: const [
-            DropdownMenuItem(value: 'zh-CN', child: Text('简体中文')),
+          isExpanded: true,
 
-            DropdownMenuItem(value: 'zh-TW', child: Text('繁體中文')),
+          padding: EdgeInsets.zero,
 
-            DropdownMenuItem(value: 'en', child: Text('English')),
+          iconSize: 18,
 
-            DropdownMenuItem(value: 'ja', child: Text('日本語')),
+          borderRadius: BorderRadius.circular(3),
 
-            DropdownMenuItem(value: 'ko', child: Text('한국어')),
+          items: [
+            for (final language in _languages)
+              DropdownMenuItem(
+                value: language.code,
+                child: _dropdownText(language.label),
+              ),
           ],
 
           onChanged: (value) =>
               setState(() => _targetLanguage = value ?? 'zh-CN'),
         ),
 
-        width: 230,
+        width: _languageDropdownWidth(
+          context,
+          _languageLabel(context, _targetLanguage),
+        ),
       ),
     ]);
   }
@@ -1145,7 +1334,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
           enabled: _proxyEnabled,
 
-          style: const TextStyle(fontSize: 12.5),
+          style: const TextStyle(fontSize: 14),
 
           decoration: const InputDecoration(
             hintText: 'http://127.0.0.1:7890',
@@ -1154,7 +1343,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
           ),
         ),
 
-        width: 360,
+        width: 240,
       ),
     ]);
   }
@@ -1231,7 +1420,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     '本地存储',
 
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 14,
 
                       fontWeight: FontWeight.w500,
 
@@ -1243,7 +1432,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 Text(
                   '${state.feeds.length} 个订阅源 · ${state.articles.length} 篇文章',
 
-                  style: TextStyle(fontSize: 11, color: colors.muted),
+                  style: TextStyle(fontSize: 12.5, color: colors.muted),
                 ),
               ],
             ),
@@ -1269,7 +1458,11 @@ class _SettingsDialogState extends State<SettingsDialog> {
             Text(
               '订阅、文章与 API Key 都保存在本机数据库，不会上传到 FlowRead 服务器。',
 
-              style: TextStyle(fontSize: 11, color: colors.muted),
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.4,
+                color: colors.muted,
+              ),
             ),
           ],
         ),
@@ -1285,14 +1478,14 @@ class _SettingsDialogState extends State<SettingsDialog> {
     _DialogColors colors,
   ) {
     final pillStyle = OutlinedButton.styleFrom(
-      minimumSize: const Size(0, 32),
+      minimumSize: const Size(0, 40),
 
       padding: const EdgeInsets.symmetric(horizontal: 10),
 
-      textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+      textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
 
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
+        borderRadius: BorderRadius.all(Radius.circular(3)),
       ),
     );
 
@@ -1332,34 +1525,24 @@ class _SettingsDialogState extends State<SettingsDialog> {
           label: const Text('导出 OPML'),
         ),
 
-        OutlinedButton.icon(
-          style: pillStyle,
-
-          onPressed: () => state.refreshAll(),
-
-          icon: const Icon(Icons.refresh_rounded, size: 15),
-
-          label: const Text('重新抓取全部'),
-        ),
-
         TextButton.icon(
           onPressed: _clearData,
 
           style: TextButton.styleFrom(
             foregroundColor: const Color(0xFFD4553D),
 
-            minimumSize: const Size(0, 32),
+            minimumSize: const Size(0, 40),
 
             padding: const EdgeInsets.symmetric(horizontal: 10),
 
             textStyle: const TextStyle(
-              fontSize: 12,
+              fontSize: 14,
 
               fontWeight: FontWeight.w500,
             ),
 
             shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(8)),
+              borderRadius: BorderRadius.all(Radius.circular(3)),
             ),
           ),
 
@@ -1387,7 +1570,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     label,
 
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 14,
 
                       fontWeight: FontWeight.w500,
 
@@ -1410,7 +1593,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   label,
 
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 14,
 
                     fontWeight: FontWeight.w500,
 
@@ -1449,7 +1632,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     'FlowRead 0.1.0',
 
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 14,
 
                       fontWeight: FontWeight.w500,
 
@@ -1458,18 +1641,20 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   ),
 
                   Text(
-                    '本地优先的 RSS 阅读器 · Flutter 重构版',
+                    '一个把所有数据都留在你自己设备上的本地 RSS 阅读器',
 
-                    style: TextStyle(fontSize: 11, color: colors.muted),
+                    style: TextStyle(fontSize: 12.5, color: colors.muted),
+                  ),
+
+                  const SizedBox(height: 3),
+
+                  Text(
+                    '${state.feeds.length} 个订阅源 · ${state.articles.length} 篇文章',
+
+                    style: TextStyle(fontSize: 12, color: colors.muted),
                   ),
                 ],
               ),
-            ),
-
-            Text(
-              '${state.feeds.length} 个订阅源 · ${state.articles.length} 篇文章',
-
-              style: TextStyle(fontSize: 11, color: colors.muted),
             ),
           ],
         ),
@@ -1497,7 +1682,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.only(bottom: 16),
 
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1508,18 +1693,16 @@ class _SettingsDialogState extends State<SettingsDialog> {
 
             child: Row(
               children: [
-                Icon(icon, size: 15, color: colors.muted),
+                Icon(icon, size: 14, color: colors.muted),
 
-                const SizedBox(width: 6),
+                const SizedBox(width: 7),
 
                 Text(
                   title,
 
-                  style: TextStyle(
-                    fontSize: 11.5,
-
-                    fontWeight: FontWeight.w500,
-
+                  style: uiStyle(
+                    size: 15,
+                    weight: FontWeight.w600,
                     color: colors.muted,
                   ),
                 ),
@@ -1531,7 +1714,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
             decoration: BoxDecoration(
               color: colors.card,
 
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(3),
 
               border: Border.all(color: colors.border),
             ),
@@ -1568,7 +1751,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
           label,
 
           style: TextStyle(
-            fontSize: 12.5,
+            fontSize: 14,
 
             fontWeight: FontWeight.w500,
 
@@ -1577,9 +1760,16 @@ class _SettingsDialogState extends State<SettingsDialog> {
         ),
 
         if (caption != null) ...[
-          const SizedBox(height: 3),
+          const SizedBox(height: 2),
 
-          Text(caption, style: TextStyle(fontSize: 10.8, color: colors.muted)),
+          Text(
+            caption,
+            style: TextStyle(
+              fontSize: 12.5,
+              height: 1.4,
+              color: colors.muted,
+            ),
+          ),
         ],
       ],
     );
@@ -1593,7 +1783,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
     if (screenWidth < 620) {
       if (isSwitch) {
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
 
           child: Row(
             children: [
@@ -1608,21 +1798,13 @@ class _SettingsDialogState extends State<SettingsDialog> {
       }
 
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-
           children: [
             labelBlock,
-
             const SizedBox(height: 10),
-
-            Align(
-              alignment: Alignment.centerRight,
-
-              child: SizedBox(width: effectiveWidth, child: control),
-            ),
+            SizedBox(width: double.infinity, child: control),
           ],
         ),
       );
@@ -1647,6 +1829,68 @@ class _SettingsDialogState extends State<SettingsDialog> {
     );
   }
 
+  Widget _dropdownText(String text) {
+    return Text.rich(
+      TextSpan(text: text),
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.left,
+    );
+  }
+
+  Widget _localizedDropdownText(String text) {
+    return Text(
+      text,
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.left,
+    );
+  }
+
+  String _languageLabel(BuildContext context, String code) {
+    if (code == 'auto') return context.tr('跟随原文');
+    for (final language in _languages) {
+      if (language.code == code) return language.label;
+    }
+    return code;
+  }
+
+  String _refreshLabel(BuildContext context) => switch (_refreshMinutes) {
+    0 => context.tr('关闭'),
+    15 => context.tr('每 15 分钟'),
+    60 => context.tr('每 1 小时'),
+    120 => context.tr('每 2 小时'),
+    _ => context.tr('每 30 分钟'),
+  };
+
+  double _dropdownWidth(BuildContext context, String text) {
+    final style =
+        Theme.of(context).textTheme.titleMedium ??
+        const TextStyle(fontSize: 16, height: 1.35);
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      maxLines: 1,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    return (painter.width + 44).clamp(150.0, 300.0);
+  }
+
+  double _languageDropdownWidth(BuildContext context, String text) {
+    final style =
+        Theme.of(context).textTheme.titleMedium ??
+        const TextStyle(fontSize: 16, height: 1.35);
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      maxLines: 1,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    return (painter.width + 66).clamp(132.0, 220.0);
+  }
+
   Widget _smallSwitch({
     required bool value,
 
@@ -1661,14 +1905,12 @@ class _SettingsDialogState extends State<SettingsDialog> {
     required ValueChanged<T> onChanged,
     required _DialogColors colors,
   }) {
-    final border = colors.dark
-        ? const Color(0xFF4A453D)
-        : const Color(0xFFDEDEDE);
+    final border = colors.dark ? const Color(0xFF41463A) : flowLine;
     return Container(
-      height: 32,
+      height: 40,
       decoration: BoxDecoration(
         color: colors.card,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(3),
         border: Border.all(color: border),
       ),
       clipBehavior: Clip.antiAlias,
@@ -1692,7 +1934,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       if (segments[i].icon != null) ...[
-                        Icon(segments[i].icon, size: 14, color: colors.text),
+                        Icon(segments[i].icon, size: 13, color: colors.text),
                         const SizedBox(width: 4),
                       ],
                       Flexible(
@@ -1702,7 +1944,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                           softWrap: false,
                           overflow: TextOverflow.visible,
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 14,
                             fontWeight: FontWeight.w500,
                             color: colors.text,
                           ),
@@ -1744,15 +1986,15 @@ class _DialogColors {
 
   final bool dark;
 
-  Color get background => dark ? const Color(0xFF211E1A) : Colors.white;
+  Color get background => dark ? flowNight : flowPaper;
 
-  Color get card => dark ? const Color(0xFF27231E) : const Color(0xFFFBFAF7);
+  Color get card => dark ? flowNightRaised : flowRaised;
 
-  Color get subtle => dark ? const Color(0xFF1B1916) : const Color(0xFFEDE7DC);
+  Color get subtle => dark ? flowNightSurface : const Color(0xFFEAE4D5);
 
-  Color get border => dark ? const Color(0xFF3A342C) : const Color(0xFFE7E2D9);
+  Color get border => dark ? const Color(0xFF41463A) : flowLine;
 
-  Color get text => dark ? const Color(0xFFE4DDD1) : flowInk;
+  Color get text => dark ? flowNightText : flowInk;
 
-  Color get muted => dark ? const Color(0xFFA79D8F) : flowMuted;
+  Color get muted => dark ? flowNightMuted : flowMuted;
 }

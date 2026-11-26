@@ -2,11 +2,14 @@ import 'dart:io';
 
 import 'package:flutter/material.dart' hide Text;
 
+import '../l10n/app_localizations.dart';
 import '../l10n/localized_text.dart';
+
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_state.dart';
+import '../core/feed_errors.dart';
 import '../models.dart';
 import 'theme.dart';
 import 'utils.dart';
@@ -18,11 +21,13 @@ class Sidebar extends StatefulWidget {
     required this.onAddFeed,
     required this.onEditFeed,
     this.onClose,
+    this.width = 300,
   });
 
   final VoidCallback onAddFeed;
   final ValueChanged<Feed> onEditFeed;
   final VoidCallback? onClose;
+  final double width;
 
   @override
   State<Sidebar> createState() => _SidebarState();
@@ -38,85 +43,93 @@ class _SidebarState extends State<Sidebar> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      width: 282,
-      decoration: BoxDecoration(
-        color: dark ? const Color(0xFF211E1A) : const Color(0xFFF7F5F0),
-        border: Border(
-          right: BorderSide(color: dark ? const Color(0xFF3A342C) : flowLine),
+    return Theme(
+      data: buildRailTheme(context),
+      child: Container(
+        width: widget.width,
+        decoration: const BoxDecoration(
+          color: flowPine,
+          border: Border(right: BorderSide(color: flowRailLine)),
         ),
-      ),
-      child: SafeArea(
-        right: false,
-        child: Column(
-          children: [
-            _header(context, state),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(10, 6, 10, 12),
-                children: [
-                  _navTile(
-                    context,
-                    icon: Icons.inbox_rounded,
-                    label: '时间线',
-                    count: state.unreadCount,
-                    selected:
-                        !state.starredOnly &&
-                        !state.showSubscriptions &&
-                        state.selectedFeedId == null &&
-                        state.selectedFolderId == null,
-                    onTap: state.selectTimeline,
-                  ),
-                  _navTile(
-                    context,
-                    icon: Icons.star_border_rounded,
-                    label: '收藏',
-                    count: state.starredCount,
-                    selected: state.starredOnly,
-                    onTap: state.selectStarred,
-                  ),
-                  _navTile(
-                    context,
-                    icon: Icons.rss_feed_rounded,
-                    label: '订阅源',
-                    count: state.feeds.length,
-                    selected: state.showSubscriptions,
-                    onTap: state.openSubscriptions,
-                  ),
-                  const SizedBox(height: 14),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
+        child: SafeArea(
+          right: false,
+          child: Column(
+            children: [
+              _header(context, state),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Column(
+                  children: [
+                    _navTile(
+                      context,
+                      icon: Icons.inbox_rounded,
+                      label: '时间线',
+                      count: state.unreadCount,
+                      selected:
+                          !state.starredOnly &&
+                          !state.showSubscriptions &&
+                          state.selectedFeedId == null &&
+                          state.selectedFolderId == null,
+                      onTap: state.selectTimeline,
                     ),
-                    child: Row(
-                      children: [
-                        Text(
-                          '我的订阅',
-                          style: mutedStyle(
-                            context,
-                            size: 11.5,
-                            weight: FontWeight.w600,
-                          ),
-                        ),
-                        const Spacer(),
-                        AppIconButton(
-                          icon: Icons.add_rounded,
-                          tooltip: '新建分组',
-                          size: 15,
-                          padding: 4,
-                          onPressed: () => _createFolder(context, state),
-                        ),
-                      ],
+                    _navTile(
+                      context,
+                      icon: Icons.star_border_rounded,
+                      label: '收藏',
+                      count: state.starredCount,
+                      selected: state.starredOnly,
+                      onTap: state.selectStarred,
                     ),
-                  ),
-                  ..._feedTree(context, state),
-                ],
+                    _navTile(
+                      context,
+                      icon: Icons.rss_feed_rounded,
+                      label: '订阅源',
+                      count: state.feeds.length,
+                      selected: state.showSubscriptions,
+                      onTap: state.openSubscriptions,
+                    ),
+                  ],
+                ),
               ),
-            ),
-            _footer(context, state),
-          ],
+              const SizedBox(height: 10),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: Row(
+                        children: [
+                          Text(
+                            '我的订阅',
+                            style: monoStyle(
+                              size: 9.5,
+                              color: flowRailMuted,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                          const Spacer(),
+                          AppIconButton(
+                            icon: Icons.add_rounded,
+                            tooltip: '新建分组',
+                            size: 15,
+                            padding: 4,
+                            onPressed: () => _createFolder(context, state),
+                          ),
+                        ],
+                      ),
+                    ),
+                    ..._feedTree(context, state),
+                  ],
+                ),
+              ),
+              _footer(context, state),
+            ],
+          ),
         ),
       ),
     );
@@ -124,26 +137,32 @@ class _SidebarState extends State<Sidebar> {
 
   Widget _header(BuildContext context, AppState state) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 14, 10, 10),
+      padding: const EdgeInsets.fromLTRB(14, 14, 8, 10),
       child: Row(
         children: [
-          const BrandMark(size: 36),
-          const SizedBox(width: 10),
-          const Expanded(
+          const BrandMark(size: 34),
+          const SizedBox(width: 9),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'FlowRead',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
+                  style: serifStyle(
+                    size: 20,
+                    weight: FontWeight.w600,
+                    letterSpacing: -0.3,
+                    color: flowRailText,
                   ),
                 ),
+                const SizedBox(height: 1),
                 Text(
                   'AI RSS 阅读器',
-                  style: TextStyle(fontSize: 10.5, color: flowMuted),
+                  style: monoStyle(
+                    size: 9.5,
+                    color: flowRailMuted,
+                    letterSpacing: 0.6,
+                  ),
                 ),
               ],
             ),
@@ -179,16 +198,15 @@ class _SidebarState extends State<Sidebar> {
     required bool selected,
     required VoidCallback onTap,
   }) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: Material(
         color: selected
-            ? (dark ? const Color(0xFF332D26) : Colors.white)
+            ? flowRailText.withValues(alpha: 0.09)
             : Colors.transparent,
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(3),
         child: InkWell(
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(3),
           mouseCursor: SystemMouseCursors.click,
           onTap: onTap,
           child: Padding(
@@ -197,28 +215,29 @@ class _SidebarState extends State<Sidebar> {
               children: [
                 Icon(
                   icon,
-                  size: 18,
-                  color: selected
-                      ? flowOrange
-                      : (dark
-                            ? const Color(0xFFB7B0A5)
-                            : const Color(0xFF6B655D)),
+                  size: 16,
+                  color: selected ? flowOrange : flowRailMuted,
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 9),
                 Expanded(
                   child: Text(
                     label,
                     style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      color: selected ? (dark ? Colors.white : flowInk) : null,
+                      fontSize: 12,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                      color: selected
+                          ? flowRailText
+                          : flowRailText.withValues(alpha: 0.78),
                     ),
                   ),
                 ),
                 if (count > 0)
                   Text(
                     count > 99 ? '99+' : '$count',
-                    style: mutedStyle(context, size: 11),
+                    style: monoStyle(
+                      size: 9.5,
+                      color: selected ? flowOrange : flowRailMuted,
+                    ),
                   ),
               ],
             ),
@@ -229,7 +248,6 @@ class _SidebarState extends State<Sidebar> {
   }
 
   List<Widget> _feedTree(BuildContext context, AppState state) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final feeds = state.sortedFeeds;
     final grouped = <String?, List<Feed>>{};
     for (final feed in feeds) {
@@ -260,7 +278,7 @@ class _SidebarState extends State<Sidebar> {
             children: [
               Expanded(
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(7),
+                  borderRadius: BorderRadius.circular(3),
                   mouseCursor: SystemMouseCursors.click,
                   onTap: () => setState(
                     () => collapsed
@@ -275,20 +293,19 @@ class _SidebarState extends State<Sidebar> {
                           collapsed
                               ? Icons.chevron_right_rounded
                               : Icons.keyboard_arrow_down_rounded,
-                          size: 16,
-                          color: dark ? const Color(0xFF8E877C) : flowMuted,
+                          size: 15,
+                          color: flowRailMuted,
                         ),
                         const SizedBox(width: 3),
                         Flexible(
                           child: Text(
                             folder.name,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: dark
-                                  ? const Color(0xFFCFC8BD)
-                                  : const Color(0xFF514B44),
+                            style: monoStyle(
+                              size: 9.5,
+                              weight: FontWeight.w600,
+                              color: flowRailMuted,
+                              letterSpacing: 0.5,
                             ),
                           ),
                         ),
@@ -307,10 +324,10 @@ class _SidebarState extends State<Sidebar> {
                 padding: EdgeInsets.zero,
                 iconSize: 16,
                 splashRadius: 16,
-                icon: Icon(
+                icon: const Icon(
                   Icons.more_horiz_rounded,
                   size: 16,
-                  color: dark ? const Color(0xFF8E877C) : flowMuted,
+                  color: flowRailMuted,
                 ),
                 onSelected: (action) =>
                     _folderAction(context, state, folder, action),
@@ -344,14 +361,12 @@ class _SidebarState extends State<Sidebar> {
   }
 
   Widget _feedRow(BuildContext context, AppState state, Feed feed, int depth) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final selected =
         state.selectedFeedId == feed.id && !state.showSubscriptions;
     final unread = state.articles
         .where((article) => article.feedId == feed.id && !article.read)
         .length;
-    final hovered =
-        _hoveredFeedId == feed.id || _draggingFeedId == feed.id;
+    final hovered = _hoveredFeedId == feed.id || _draggingFeedId == feed.id;
     final row = MouseRegion(
       onEnter: (_) {
         if (!_dragEnabled || _hoveredFeedId == feed.id) return;
@@ -363,22 +378,26 @@ class _SidebarState extends State<Sidebar> {
       },
       child: Material(
         color: selected
-            ? (dark ? const Color(0xFF332D26) : Colors.white)
+            ? flowRailText.withValues(alpha: 0.09)
             : Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(3),
         child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(3),
           mouseCursor: SystemMouseCursors.click,
           onTap: () => state.selectFeed(feed.id),
           child: Padding(
-            padding: EdgeInsets.fromLTRB(6 + depth * 12.0, 5, 2, 5),
+            padding: EdgeInsets.fromLTRB(8 + depth * 10.0, 4, 2, 4),
             child: Row(
               children: [
-                FeedGlyph(feed: feed, size: 19, radius: 5),
+                if (selected) ...[
+                  Container(width: 2, height: 16, color: flowOrange),
+                  const SizedBox(width: 6),
+                ],
+                FeedGlyph(feed: feed, size: 18, radius: 4),
                 if (_dragEnabled)
                   AnimatedContainer(
                     duration: const Duration(milliseconds: 120),
-                    width: hovered ? 19 : 0,
+                    width: hovered ? 15 : 0,
                     alignment: Alignment.center,
                     child: hovered
                         ? Draggable<String>(
@@ -400,12 +419,10 @@ class _SidebarState extends State<Sidebar> {
                             ),
                             child: MouseRegion(
                               cursor: SystemMouseCursors.move,
-                              child: Icon(
+                              child: const Icon(
                                 Icons.drag_indicator_rounded,
                                 size: 13,
-                                color: dark
-                                    ? const Color(0xFF6E675E)
-                                    : const Color(0xFFB7AFA4),
+                                color: flowRailMuted,
                               ),
                             ),
                           )
@@ -423,76 +440,79 @@ class _SidebarState extends State<Sidebar> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 12.5,
+                          fontSize: 12,
                           fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
+                              ? FontWeight.w600
+                              : FontWeight.w400,
                           color: selected
-                              ? (dark ? Colors.white : flowInk)
-                              : null,
+                              ? flowRailText
+                              : flowRailText.withValues(alpha: 0.82),
                         ),
                       ),
                     ),
                   ),
                 ),
-              if (feed.lastError != null)
-                Padding(
-                  padding: const EdgeInsets.only(left: 2),
-                  child: Tooltip(
-                    message: feed.lastError!,
-                    child: const Icon(
-                      Icons.error_outline_rounded,
-                      size: 12,
-                      color: Color(0xFFD4553D),
+                if (feed.lastError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 2),
+                    child: Tooltip(
+                      message: context.tr(
+                        storedFeedErrorMessage(feed.lastError) ??
+                            feed.lastError!,
+                      ),
+                      child: const Icon(
+                        Icons.error_outline_rounded,
+                        size: 12,
+                        color: flowDanger,
+                      ),
                     ),
                   ),
-                ),
-              if (unread > 0)
-                Padding(
-                  padding: const EdgeInsets.only(left: 5),
-                  child: Text(
-                    unread > 99 ? '99+' : '$unread',
-                    style: mutedStyle(context, size: 10.5),
+                if (unread > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 5),
+                    child: Text(
+                      unread > 99 ? '99+' : '$unread',
+                      style: mutedStyle(context, size: 10.5),
+                    ),
+                  ),
+                SizedBox(
+                  width: 26,
+                  child: PopupMenuButton<String>(
+                    tooltip: '订阅操作',
+                    padding: EdgeInsets.zero,
+                    iconSize: 15,
+                    splashRadius: 15,
+                    icon: const Icon(
+                      Icons.more_horiz_rounded,
+                      size: 15,
+                      color: flowRailMuted,
+                    ),
+                    onSelected: (action) => _feedAction(
+                      context,
+                      state,
+                      feed,
+                      action,
+                      widget.onEditFeed,
+                    ),
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(value: 'open', child: Text('打开订阅')),
+                      PopupMenuItem(value: 'refresh', child: Text('刷新订阅')),
+                      PopupMenuItem(value: 'read', child: Text('全部标为已读')),
+                      PopupMenuDivider(),
+                      PopupMenuItem(value: 'edit', child: Text('编辑订阅')),
+                      PopupMenuItem(value: 'move', child: Text('移动到分组')),
+                      PopupMenuItem(value: 'copy', child: Text('复制订阅链接')),
+                      PopupMenuDivider(),
+                      PopupMenuItem(value: 'delete', child: Text('删除订阅')),
+                    ],
                   ),
                 ),
-              SizedBox(
-                width: 26,
-                child: PopupMenuButton<String>(
-                  tooltip: '订阅操作',
-                  padding: EdgeInsets.zero,
-                  iconSize: 15,
-                  splashRadius: 15,
-                  icon: Icon(
-                    Icons.more_horiz_rounded,
-                    size: 15,
-                    color: dark ? const Color(0xFF8E877C) : flowMuted,
-                  ),
-                  onSelected: (action) => _feedAction(
-                    context,
-                    state,
-                    feed,
-                    action,
-                    widget.onEditFeed,
-                  ),
-                  itemBuilder: (context) => const [
-                    PopupMenuItem(value: 'open', child: Text('打开订阅')),
-                    PopupMenuItem(value: 'refresh', child: Text('刷新订阅')),
-                    PopupMenuItem(value: 'read', child: Text('全部标为已读')),
-                    PopupMenuDivider(),
-                    PopupMenuItem(value: 'edit', child: Text('编辑订阅')),
-                    PopupMenuItem(value: 'move', child: Text('移动到分组')),
-                    PopupMenuItem(value: 'copy', child: Text('复制订阅链接')),
-                    PopupMenuDivider(),
-                    PopupMenuItem(value: 'delete', child: Text('删除订阅')),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
     if (!_dragEnabled) return row;
     return DragTarget<String>(
       onWillAcceptWithDetails: (details) => details.data != feed.id,
@@ -504,7 +524,7 @@ class _SidebarState extends State<Sidebar> {
       builder: (context, candidates, rejects) => AnimatedContainer(
         duration: const Duration(milliseconds: 120),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(3),
           border: candidates.isEmpty
               ? null
               : Border(top: BorderSide(color: flowOrange, width: 2)),
@@ -518,12 +538,14 @@ class _SidebarState extends State<Sidebar> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(8),
+        color: flowPaperRaised,
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: flowLine),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.16),
-            blurRadius: 12,
+            color: flowPineDeep.withValues(alpha: 0.18),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -532,14 +554,16 @@ class _SidebarState extends State<Sidebar> {
         children: [
           FeedGlyph(feed: feed, size: 16),
           const SizedBox(width: 6),
-          Text(feed.title, style: const TextStyle(fontSize: 12)),
+          Text(
+            feed.title,
+            style: const TextStyle(fontSize: 14, color: flowInk),
+          ),
         ],
       ),
     );
   }
 
   Widget _footer(BuildContext context, AppState state) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final latest = state.feeds.fold<int>(
       0,
       (value, feed) => feed.lastFetchedAt != null && feed.lastFetchedAt! > value
@@ -548,10 +572,8 @@ class _SidebarState extends State<Sidebar> {
     );
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 8, 10),
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: dark ? const Color(0xFF3A342C) : flowLine),
-        ),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: flowRailLine)),
       ),
       child: Column(
         children: [
@@ -572,7 +594,7 @@ class _SidebarState extends State<Sidebar> {
                       Expanded(
                         child: Text(
                           '正在更新 ${state.refresh.done}/${state.refresh.total}',
-                          style: mutedStyle(context, size: 10.5),
+                          style: monoStyle(size: 9.5, color: flowRailMuted),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -584,9 +606,7 @@ class _SidebarState extends State<Sidebar> {
                     child: LinearProgressIndicator(
                       value: state.refresh.progress,
                       minHeight: 2.5,
-                      backgroundColor: dark
-                          ? const Color(0xFF3A342C)
-                          : flowLine,
+                      backgroundColor: flowRailLine,
                     ),
                   ),
                 ],
@@ -594,48 +614,48 @@ class _SidebarState extends State<Sidebar> {
             )
           else
             InkWell(
-              borderRadius: BorderRadius.circular(7),
+              borderRadius: BorderRadius.circular(3),
               mouseCursor: SystemMouseCursors.click,
               onTap: () => state.refreshAll(),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.sync_rounded,
-                      size: 14,
-                      color: dark ? const Color(0xFF8E877C) : flowMuted,
-                    ),
+                    Icon(Icons.sync_rounded, size: 14, color: flowRailMuted),
                     const SizedBox(width: 6),
                     Text(
                       latest == 0 ? '尚未更新' : '更新于 ${relativeTime(latest)}',
-                      style: mutedStyle(context, size: 10.5),
+                      style: monoStyle(
+                        size: 9.5,
+                        color: flowRailMuted,
+                        letterSpacing: 0.3,
+                      ),
                     ),
                   ],
                 ),
               ),
             ),
           InkWell(
-            borderRadius: BorderRadius.circular(7),
+            borderRadius: BorderRadius.circular(3),
             mouseCursor: SystemMouseCursors.click,
-            onTap: () => state.setShowSettings(true),
+            onTap: () {
+              if (Platform.isAndroid || Platform.isIOS) {
+                widget.onClose?.call();
+              }
+              state.setShowSettings(true);
+            },
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.settings_outlined,
-                    size: 16,
-                    color: dark
-                        ? const Color(0xFFB7B0A5)
-                        : const Color(0xFF514B44),
-                  ),
+                  Icon(Icons.settings_outlined, size: 15, color: flowRailMuted),
                   const SizedBox(width: 7),
                   const Text(
                     '设置',
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w500,
+                      color: flowRailText,
                     ),
                   ),
                 ],
@@ -665,7 +685,7 @@ class _SidebarState extends State<Sidebar> {
             'success',
           );
         } catch (exception) {
-          state.toast('更新失败：$exception', 'error');
+          state.toast('更新失败：${feedErrorMessage(exception)}', 'error');
         }
       case 'read':
         await state.markFeedRead(feed.id);
@@ -741,9 +761,13 @@ class _SidebarState extends State<Sidebar> {
     final folderId = await showDialog<String?>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text(
+        title: Text(
           '移动到分组',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          style: serifStyle(
+            size: 19,
+            weight: FontWeight.w600,
+            color: inkOf(context),
+          ),
         ),
         children: [
           SimpleDialogOption(

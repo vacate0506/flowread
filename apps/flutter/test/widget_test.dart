@@ -186,6 +186,7 @@ void main() {
     expect(en.translate('3 分钟前'), '3 min ago');
     expect(en.translate('打开文章时自动标记已读'), 'Mark as read when opened');
     expect(en.translate('10 个订阅源 · 866 篇文章'), '10 feeds · 866 articles');
+    expect(en.translate('中文'), '中文');
     final zh = AppLocalizations(const Locale('zh'));
     expect(zh.translate('设置'), '设置');
   });

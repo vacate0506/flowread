@@ -39,28 +39,10 @@ class Repository {
         : (await getApplicationSupportDirectory()).path;
     await Directory(directory).create(recursive: true);
     final databasePath = p.join(directory, 'flowread.db');
-    if (Platform.isWindows) {
-      // The previous Tauri build stored its database under its own app-data
-      // folder. Adopt it on first launch so the rewrite keeps the library and
-      // reading progress without asking the user to export/import manually.
-      final appData = Platform.environment['APPDATA'];
-      if (appData != null && !await File(databasePath).exists()) {
-        final legacy = File(
-          p.join(appData, 'is.flowread.desktop', 'flowread.db'),
-        );
-        if (await legacy.exists()) {
-          try {
-            await legacy.copy(databasePath);
-          } catch (_) {}
-        }
-      }
-    }
     _db = await openDatabase(
       databasePath,
       version: 1,
       onCreate: (db, version) async {
-        // Tauri wrote the same schema but left user_version at 0, so a legacy
-        // database enters onCreate. Keep this idempotent to migrate in place.
         await db.execute(
           'CREATE TABLE IF NOT EXISTS feeds (id TEXT PRIMARY KEY, folder_id TEXT, sort_index INTEGER, data TEXT NOT NULL)',
         );
