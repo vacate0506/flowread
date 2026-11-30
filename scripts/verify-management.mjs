@@ -194,7 +194,7 @@ await settingsDialog.waitFor()
 const keyInput = settingsDialog.locator('input[placeholder^="sk-"]')
 await keyInput.fill('sk-local-persist-123')
 await settingsDialog.getByText('已保存在本地').waitFor()
-await settingsDialog.getByRole('button', { name: '完成' }).click()
+await settingsDialog.getByRole('button', { name: '关闭' }).click()
 await page.waitForTimeout(300)
 
 await page.reload({ waitUntil: 'domcontentloaded' })

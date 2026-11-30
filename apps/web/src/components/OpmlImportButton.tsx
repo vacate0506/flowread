@@ -1,19 +1,29 @@
 import { useRef, useState } from 'react'
-import { FolderInput, Loader2 } from 'lucide-react'
+import { FolderInput } from 'lucide-react'
 import { useAppStore } from '../lib/store'
 import { useT } from '../lib/useT'
-import { cn } from '../lib/utils'
+import { useCapabilities } from '../platform'
+import { Button, type ButtonSize, type ButtonVariant } from '../design-system'
 import { ConfirmDialog } from './ConfirmDialog'
 
 interface OpmlImportButtonProps {
   label?: string
   className?: string
-  variant?: 'primary' | 'outline' | 'ghost'
+  variant?: Extract<ButtonVariant, 'primary' | 'outline' | 'ghost'>
+  size?: ButtonSize
+  fullWidth?: boolean
 }
 
-/** Hidden file input + button that parses an OPML file and imports it. */
-export function OpmlImportButton({ label, className, variant = 'outline' }: OpmlImportButtonProps) {
+/** Hidden file input + standardized button that parses and imports an OPML file. */
+export function OpmlImportButton({
+  label,
+  className,
+  variant = 'outline',
+  size = 'sm',
+  fullWidth = false,
+}: OpmlImportButtonProps) {
   const t = useT()
+  const { opmlAcceptMime } = useCapabilities()
   const importOpml = useAppStore((state) => state.importOpml)
   const toast = useAppStore((state) => state.toast)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -73,28 +83,22 @@ export function OpmlImportButton({ label, className, variant = 'outline' }: Opml
       <input
         ref={inputRef}
         type="file"
-        // Android's document picker often reports .opml as
-        // application/octet-stream, so extension-only filters hide the file.
-        accept={/Android/i.test(navigator.userAgent) ? '*/*' : '.opml,.xml,text/xml,application/xml'}
+        accept={opmlAcceptMime}
         className="hidden"
         disabled={busy}
         onChange={(event) => void onFile(event)}
       />
-      <button
-        type="button"
-        disabled={busy}
+      <Button
+        variant={variant}
+        size={size}
+        fullWidth={fullWidth}
+        loading={busy}
+        leftIcon={<FolderInput size={14} />}
         onClick={() => inputRef.current?.click()}
-        className={cn(
-          'btn px-3 py-1.5 text-xs',
-          variant === 'primary' && 'btn-primary',
-          variant === 'outline' && 'btn-outline',
-          variant === 'ghost' && 'btn-ghost',
-          className,
-        )}
+        className={className}
       >
-        {busy ? <Loader2 size={13} className="animate-spin" /> : <FolderInput size={13} />}
         {label ?? t('settings.data.import')}
-      </button>
+      </Button>
       <ConfirmDialog
         open={Boolean(pending)}
         title={t('onboarding.unverifiedTitle')}

@@ -1,5 +1,5 @@
 import type { Feed, Folder, Settings } from '../types'
-import { DEFAULT_SETTINGS, DEFAULT_AI } from '../types'
+import { DEFAULT_SETTINGS, DEFAULT_AI, LIST_WIDTH_BOUNDS, SIDEBAR_WIDTH_BOUNDS } from '../types'
 import type { AiProvider } from '@flowread/shared'
 
 export const BACKUP_APP = 'flowread'
@@ -95,6 +95,12 @@ function sanitizeSettings(value: unknown): Partial<Settings> | undefined {
   }
   if (typeof value.sidebarHidden === 'boolean') output.sidebarHidden = value.sidebarHidden
   if (typeof value.listHidden === 'boolean') output.listHidden = value.listHidden
+  if (typeof value.sidebarWidth === 'number' && Number.isFinite(value.sidebarWidth)) {
+    output.sidebarWidth = Math.min(SIDEBAR_WIDTH_BOUNDS.max, Math.max(SIDEBAR_WIDTH_BOUNDS.min, Math.round(value.sidebarWidth)))
+  }
+  if (typeof value.listWidth === 'number' && Number.isFinite(value.listWidth)) {
+    output.listWidth = Math.min(LIST_WIDTH_BOUNDS.max, Math.max(LIST_WIDTH_BOUNDS.min, Math.round(value.listWidth)))
+  }
 
   if (isRecord(value.ai)) {
     const ai = value.ai

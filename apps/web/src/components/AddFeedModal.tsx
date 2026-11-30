@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { AlertCircle, Plus, Rss } from 'lucide-react'
 import { useAppStore } from '../lib/store'
 import { useT } from '../lib/useT'
-import { Modal, Spinner } from './ui'
+import { Button, Checkbox, Input, Modal, Select } from '../design-system'
 
 const SAMPLES = [
   { labelKey: 'add.sample.solidot', url: 'https://www.solidot.org/index.rss' },
@@ -62,9 +62,10 @@ export function AddFeedModal() {
     <Modal
       open={open}
       onClose={() => setOpen(false)}
+      closeLabel={t('common.close')}
       title={
         <span className="flex items-center gap-2">
-          <Rss size={15} className="text-accent" />
+          <Rss size={16} className="text-accent" />
           {t('add.title')}
         </span>
       }
@@ -72,18 +73,18 @@ export function AddFeedModal() {
       width="sm"
       footer={
         <>
-          <button type="button" onClick={() => setOpen(false)} className="btn btn-ghost px-3 py-1.5 text-xs">
+          <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
             {t('common.cancel')}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            loading={busy}
+            leftIcon={<Plus size={14} />}
             onClick={() => void submit()}
-            disabled={busy}
-            className="btn btn-primary px-3.5 py-1.5 text-xs disabled:opacity-60"
           >
-            {busy ? <Spinner size={12} /> : <Plus size={12} />}
             {busy ? t('add.submitting') : t('add.submit')}
-          </button>
+          </Button>
         </>
       }
     >
@@ -93,32 +94,32 @@ export function AddFeedModal() {
           void submit()
         }}
       >
-        <label className="mb-1.5 block text-[11.5px] font-medium text-muted" htmlFor="feed-url">
-          RSS / Atom / 网站地址
+        <label className="mb-1.5 block text-xs font-medium text-muted" htmlFor="feed-url">
+          {t('add.url.label')}
         </label>
-        <input
+        <Input
           id="feed-url"
           value={url}
+          error={Boolean(error)}
           onChange={(event) => {
             setUrl(event.target.value)
             setError(null)
           }}
           placeholder={t('add.url.placeholder')}
-          className="field"
           autoComplete="off"
           spellCheck={false}
           disabled={busy}
         />
 
         <div className="mt-3">
-          <label className="mb-1.5 block text-[11.5px] font-medium text-muted" htmlFor="feed-folder">
+          <label className="mb-1.5 block text-xs font-medium text-muted" htmlFor="feed-folder">
             {t('add.folder')}
           </label>
-          <select
+          <Select
             id="feed-folder"
             value={folderId}
             onChange={(event) => setFolderId(event.target.value)}
-            className="field"
+            wrapperClassName="w-full"
           >
             <option value="">{t('add.folder.none')}</option>
             {folders.map((folder) => (
@@ -126,30 +127,27 @@ export function AddFeedModal() {
                 {folder.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {settings.proxy.enabled && settings.proxy.mode === 'selected' && (
-          <label className="mt-3 flex items-center gap-2 text-[11.5px] text-muted">
-            <input
-              type="checkbox"
-              checked={useProxy}
-              onChange={(event) => setUseProxy(event.target.checked)}
-              className="h-3.5 w-3.5 accent-accent"
-            />
-            {t('add.proxy')}
-          </label>
+          <Checkbox
+            className="mt-3"
+            checked={useProxy}
+            onChange={(event) => setUseProxy(event.target.checked)}
+            label={t('add.proxy')}
+          />
         )}
 
         {error && (
-          <div className="mt-3 flex items-start gap-2 rounded-lg bg-danger/8 px-3 py-2 text-[12px] leading-relaxed text-danger">
-            <AlertCircle size={13} className="mt-0.5 shrink-0" />
+          <div className="mt-3 flex items-start gap-2 rounded-md bg-danger-soft px-3 py-2 text-xs leading-relaxed text-danger">
+            <AlertCircle size={14} className="mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         <div className="mt-5">
-          <p className="mb-2 text-[10.5px] font-medium uppercase tracking-wide text-subtle">{t('add.samples')}</p>
+          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-subtle">{t('add.samples')}</p>
           <div className="grid grid-cols-2 gap-1.5">
             {SAMPLES.map((sample) => (
               <button
@@ -157,7 +155,7 @@ export function AddFeedModal() {
                 type="button"
                 disabled={busy}
                 onClick={() => void submit(sample.url)}
-                className="flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-left text-[11.5px] text-muted transition-colors hover:border-accent/40 hover:bg-accent-soft/50 hover:text-fg disabled:opacity-50"
+                className="flex min-h-[var(--control-height-sm)] items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-left text-xs text-muted transition-colors hover:border-accent/40 hover:bg-accent-soft/50 hover:text-fg disabled:opacity-45"
               >
                 <span className="truncate">{t(sample.labelKey)}</span>
               </button>
@@ -165,7 +163,7 @@ export function AddFeedModal() {
           </div>
         </div>
 
-        <p className="mt-4 text-[10.5px] leading-relaxed text-subtle">{t('add.hint')}</p>
+        <p className="mt-4 text-xs leading-relaxed text-subtle">{t('add.hint')}</p>
       </form>
     </Modal>
   )

@@ -1,0 +1,233 @@
+/* ---------------------------------------------------------------------------
+   FlowRead Design Tokens – 3-Layer Architecture
+   Layer 1: Primitives & Base Scale
+   Layer 2: Semantic Tokens (Light & Dark, WCAG 2.1 AA validated)
+   Layer 3: Platform & Pointer Density Overrides (Windows / Android / Web)
+   --------------------------------------------------------------------------- */
+
+:root {
+  /* Layer 1: Font stacks (Web / default) */
+  --font-family-sans:
+    system-ui, -apple-system, 'Segoe UI Variable', 'Segoe UI', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei UI',
+    'Microsoft YaHei', Roboto, 'Helvetica Neue', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+  --font-family-mono: ui-monospace, SFMono-Regular, 'Cascadia Code', Menlo, Monaco, Consolas, monospace;
+
+  /* Layer 1: Type scale (fine pointer default) */
+  --font-size-2xs: 0.625rem;   /* 10px - badges only */
+  --font-size-xs: 0.75rem;     /* 12px - metadata / captions */
+  --font-size-sm: 0.8125rem;   /* 13px - sidebar / menus / excerpts */
+  --font-size-base: 0.875rem;  /* 14px - article titles / inputs / buttons */
+  --font-size-md: 1rem;        /* 16px - page & modal titles */
+  --font-size-lg: 1.25rem;     /* 20px - welcome headline */
+  --font-size-xl: 1.5rem;      /* 24px - mobile/tablet article headline */
+  --font-size-2xl: 1.875rem;   /* 30px - desktop article headline */
+
+  /* Layer 1: Motion & z-index layers */
+  --duration-fast: 120ms;
+  --duration-normal: 180ms;
+  --duration-slow: 260ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  --z-sticky: 10;
+  --z-header: 20;
+  --z-nav: 30;
+  --z-backdrop: 40;
+  --z-modal: 50;
+  --z-popover: 60;
+  --z-toast: 70;
+  --z-tooltip: 80;
+
+  /* Layer 1: Layout geometry */
+  --reader-font-size: 17px;
+  --sidebar-width: 248px;
+  --rail-width: 72px;
+  --list-width: 396px;
+  --header-height: 52px;
+  --bottom-nav-height: 64px;
+  --control-min-hit: 32px;
+  --control-height-sm: 28px;
+  --control-height-md: 34px;
+  --control-height-lg: 40px;
+
+  /* Layer 2: Semantic Light Theme (WCAG 2.1 AA >= 4.5:1 for text) */
+  --bg: #ffffff;
+  --bg-subtle: #fafafa;
+  --surface: #ffffff;
+  --sidebar: #f4f4f6;
+  --elevated: #ffffff;
+  --overlay: rgb(0 0 0 / 0.42);
+  --hover: rgb(15 23 42 / 0.045);
+  --active: rgb(15 23 42 / 0.085);
+  --selected: rgb(232 83 0 / 0.085);
+
+  --fg: #171717;
+  --muted: #52525b;
+  --subtle: #5f6672;
+  --line: rgb(15 23 42 / 0.085);
+  --line-strong: rgb(15 23 42 / 0.17);
+
+  --accent: #e85300;
+  --accent-hover: #cf4900;
+  --accent-soft: rgb(232 83 0 / 0.1);
+  --accent-fg: #ffffff;
+
+  --danger: #dc2626;
+  --danger-soft: rgb(220 38 38 / 0.1);
+  --success: #15803d;
+  --success-soft: rgb(21 128 61 / 0.1);
+  --warning: #b45309;
+  --warning-soft: rgb(180 83 9 / 0.1);
+
+  --code-bg: #f4f4f6;
+  --translation-fg: #3f3f46;
+
+  /* Feed fallback avatar lightness (adapts cleanly in dark mode) */
+  --feed-badge-bg-s: 68%;
+  --feed-badge-bg-l: 92%;
+  --feed-badge-fg-s: 62%;
+  --feed-badge-fg-l: 30%;
+
+  /* Elevation shadows */
+  --elevation-xs: 0 1px 2px rgb(15 23 42 / 0.06);
+  --elevation-sm: 0 2px 8px rgb(15 23 42 / 0.08), 0 1px 2px rgb(15 23 42 / 0.04);
+  --elevation-md: 0 8px 24px rgb(15 23 42 / 0.12), 0 2px 6px rgb(15 23 42 / 0.06);
+  --elevation-lg: 0 18px 44px rgb(15 23 42 / 0.18), 0 4px 12px rgb(15 23 42 / 0.08);
+
+  --glass-bg: color-mix(in srgb, var(--surface) 84%, transparent);
+  --glass-blur: blur(14px) saturate(1.35);
+}
+
+[data-theme='dark'] {
+  --bg: #121212;
+  --bg-subtle: #17181a;
+  --surface: #1c1f24;
+  --sidebar: #181b20;
+  --elevated: #242830;
+  --overlay: rgb(0 0 0 / 0.62);
+  --hover: rgb(255 255 255 / 0.065);
+  --active: rgb(255 255 255 / 0.11);
+  --selected: rgb(255 116 38 / 0.14);
+
+  --fg: #eceef1;
+  --muted: #a6adb9;
+  --subtle: #9098a6;
+  --line: rgb(255 255 255 / 0.09);
+  --line-strong: rgb(255 255 255 / 0.18);
+
+  --accent: #ff7426;
+  --accent-hover: #ff8a47;
+  --accent-soft: rgb(255 116 38 / 0.16);
+  --accent-fg: #121212;
+
+  --danger: #f87171;
+  --danger-soft: rgb(248 113 113 / 0.15);
+  --success: #4ade80;
+  --success-soft: rgb(74 222 128 / 0.15);
+  --warning: #fbbf24;
+  --warning-soft: rgb(251 191 36 / 0.15);
+
+  --code-bg: #22262e;
+  --translation-fg: #c2c8d2;
+
+  --feed-badge-bg-s: 42%;
+  --feed-badge-bg-l: 24%;
+  --feed-badge-fg-s: 78%;
+  --feed-badge-fg-l: 82%;
+
+  --elevation-xs: 0 1px 2px rgb(0 0 0 / 0.32);
+  --elevation-sm: 0 2px 10px rgb(0 0 0 / 0.36), inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --elevation-md: 0 10px 28px rgb(0 0 0 / 0.48), inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --elevation-lg: 0 20px 52px rgb(0 0 0 / 0.62), inset 0 1px 0 rgb(255 255 255 / 0.06);
+
+  --glass-bg: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+/* Layer 3: Platform & Pointer Overrides */
+
+/* Windows Fluent 2 typography & crisp desktop density */
+[data-platform='windows-tauri'] {
+  --font-family-sans:
+    'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', system-ui, sans-serif, 'Segoe UI Emoji';
+  --font-family-mono: 'Cascadia Code', Consolas, ui-monospace, monospace;
+}
+
+/* Android Material 3 typography, touch ergonomics & WebView GPU optimization */
+[data-platform='android-tauri'] {
+  --font-family-sans: 'Roboto', 'Noto Sans SC', 'HarmonyOS Sans SC', system-ui, sans-serif;
+  --font-family-mono: 'Roboto Mono', ui-monospace, monospace;
+  --glass-bg: color-mix(in srgb, var(--surface) 96%, transparent);
+  --glass-blur: none;
+}
+
+/* Coarse pointer (Android / touch devices): Material 3 touch target & legibility */
+[data-pointer='coarse'] {
+  --font-size-2xs: 0.6875rem;  /* 11px */
+  --font-size-sm: 0.875rem;    /* 14px */
+  --font-size-base: 0.9375rem; /* 15px */
+  --font-size-2xl: 1.625rem;   /* 26px */
+  --control-min-hit: 44px;
+  --control-height-sm: 36px;
+  --control-height-md: 42px;
+  --control-height-lg: 46px;
+  --header-height: 56px;
+}
+
+/* Tailwind v4 semantic token bridge */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-subtle: var(--bg-subtle);
+  --color-surface: var(--surface);
+  --color-sidebar: var(--sidebar);
+  --color-elevated: var(--elevated);
+  --color-overlay: var(--overlay);
+  --color-hover: var(--hover);
+  --color-active: var(--active);
+  --color-selected: var(--selected);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-fg: var(--accent-fg);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-code-bg: var(--code-bg);
+
+  --font-sans: var(--font-family-sans);
+  --font-mono: var(--font-family-mono);
+
+  --text-2xs: var(--font-size-2xs);
+  --text-2xs--line-height: 1.2;
+  --text-xs: var(--font-size-xs);
+  --text-xs--line-height: 1.45;
+  --text-sm: var(--font-size-sm);
+  --text-sm--line-height: 1.5;
+  --text-base: var(--font-size-base);
+  --text-base--line-height: 1.5;
+  --text-md: var(--font-size-md);
+  --text-md--line-height: 1.4;
+  --text-lg: var(--font-size-lg);
+  --text-lg--line-height: 1.35;
+  --text-xl: var(--font-size-xl);
+  --text-xl--line-height: 1.3;
+  --text-2xl: var(--font-size-2xl);
+  --text-2xl--line-height: 1.25;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  --shadow-xs: var(--elevation-xs);
+  --shadow-sm: var(--elevation-sm);
+  --shadow-md: var(--elevation-md);
+  --shadow-lg: var(--elevation-lg);
+}

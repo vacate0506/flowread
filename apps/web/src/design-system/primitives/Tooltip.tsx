@@ -1,27 +1,33 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { isTauriAndroid } from '../lib/platform'
+import { useCapabilities } from '../../platform'
+
+export interface TruncatedTooltipProps {
+  text: string
+  className?: string
+  onlyWhenTruncated?: boolean
+}
 
 /**
- * Text that shows a floating tooltip with its full value when it is actually
- * truncated by CSS. Used for long subscription / folder names in the sidebar.
+ * Renders text that reveals a floating tooltip on pointer hover when enabled by
+ * platform capabilities (disabled automatically on Android / coarse touch devices).
  */
-export function HoverText({ text, className }: { text: string; className?: string }) {
+export function TruncatedTooltip({ text, className, onlyWhenTruncated = true }: TruncatedTooltipProps) {
+  const { hoverTooltips } = useCapabilities()
   const ref = useRef<HTMLSpanElement>(null)
   const timer = useRef<number | undefined>(undefined)
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState({ left: 8, top: 0 })
-  const enabled = !isTauriAndroid()
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
   const show = (): void => {
-    if (!enabled) return
+    if (!hoverTooltips) return
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => {
       const element = ref.current
       if (!element) return
-      if (element.scrollWidth <= element.clientWidth + 1) return
+      if (onlyWhenTruncated && element.scrollWidth <= element.clientWidth + 1) return
       const rect = element.getBoundingClientRect()
       setPosition({
         left: Math.max(8, Math.min(rect.left, window.innerWidth - 328)),
@@ -48,12 +54,12 @@ export function HoverText({ text, className }: { text: string; className?: strin
       >
         {text}
       </span>
-      {enabled &&
+      {hoverTooltips &&
         open &&
         createPortal(
           <div
             role="tooltip"
-            className="pointer-events-none fixed z-[100] max-w-[320px] rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-[11px] font-normal leading-snug text-fg shadow-xl"
+            className="pointer-events-none fixed z-[var(--z-tooltip)] max-w-[320px] rounded-md border border-line bg-elevated px-2.5 py-1.5 text-xs font-normal leading-snug text-fg shadow-md"
             style={{ left: position.left, top: position.top }}
           >
             {text}

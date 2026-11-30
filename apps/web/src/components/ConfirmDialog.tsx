@@ -1,7 +1,5 @@
-import { AlertTriangle } from 'lucide-react'
 import { useT } from '../lib/useT'
-import { cn } from '../lib/utils'
-import { Modal } from './ui'
+import { ConfirmDialog as DsConfirmDialog } from '../design-system'
 
 interface ConfirmDialogProps {
   open: boolean
@@ -13,7 +11,7 @@ interface ConfirmDialogProps {
   onClose: () => void
 }
 
-/** In-app confirmation dialog (Tauri's native confirm shows the tauri.localhost origin). */
+/** App-level confirmation dialog with localized default labels. */
 export function ConfirmDialog({
   open,
   title,
@@ -25,40 +23,16 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const t = useT()
   return (
-    <Modal
+    <DsConfirmDialog
       open={open}
-      onClose={onClose}
       title={title}
-      width="sm"
-      footer={
-        <>
-          <button type="button" onClick={onClose} className="btn btn-ghost px-3 py-1.5 text-xs">
-            {t('common.cancel')}
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            className={cn(
-              'btn px-3.5 py-1.5 text-xs',
-              danger ? 'bg-danger text-white hover:opacity-90' : 'btn-primary',
-            )}
-          >
-            {confirmLabel ?? t('common.confirm')}
-          </button>
-        </>
-      }
-    >
-      <div className="flex items-start gap-3 pb-1">
-        <span
-          className={cn(
-            'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
-            danger ? 'bg-danger/10 text-danger' : 'bg-accent-soft text-accent',
-          )}
-        >
-          <AlertTriangle size={16} />
-        </span>
-        <p className="pt-1 text-[12.5px] leading-relaxed text-muted">{message}</p>
-      </div>
-    </Modal>
+      message={message}
+      confirmLabel={confirmLabel ?? t('common.confirm')}
+      cancelLabel={t('common.cancel')}
+      closeLabel={t('common.close')}
+      danger={danger}
+      onConfirm={onConfirm}
+      onClose={onClose}
+    />
   )
 }

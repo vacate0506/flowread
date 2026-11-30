@@ -14,7 +14,8 @@ import {
   type TranslateRequest,
 } from '@flowread/shared'
 import { apiUrl } from './utils'
-import { isTauri, tauriInvoke } from './platform'
+import { tauriInvoke } from './platform'
+import { getPlatform } from '../platform'
 import { discoverFeedsFromHtml, extractArticleFromHtml } from './extractClient'
 
 export class ApiError extends Error {
@@ -384,7 +385,7 @@ export async function fetchFeed(
     proxy?: string
   } = {},
 ): Promise<FetchFeedResult> {
-  if (isTauri()) return fetchFeedLocal(url, options)
+  if (getPlatform().capabilities.usesLocalTransport) return fetchFeedLocal(url, options)
   return request<FetchFeedResult>('/api/feed/fetch', {
     method: 'POST',
     body: {
@@ -404,7 +405,7 @@ export async function discoverFeeds(
   apiBase: string,
   proxy?: string,
 ): Promise<FeedDiscoveryResult> {
-  if (isTauri()) return discoverFeedsLocal(url, proxy)
+  if (getPlatform().capabilities.usesLocalTransport) return discoverFeedsLocal(url, proxy)
   return request<FeedDiscoveryResult>('/api/feed/discover', {
     method: 'POST',
     body: { url, ...(proxy ? { proxy } : {}) },
@@ -417,7 +418,7 @@ export async function extractArticle(
   apiBase: string,
   proxy?: string,
 ): Promise<ExtractedArticle> {
-  if (isTauri()) return extractArticleLocal(url, proxy)
+  if (getPlatform().capabilities.usesLocalTransport) return extractArticleLocal(url, proxy)
   const result = await request<{ article: ExtractedArticle }>('/api/article/extract', {
     method: 'POST',
     body: { url, ...(proxy ? { proxy } : {}) },
@@ -431,7 +432,7 @@ export async function testAi(
   apiBase: string,
   proxy?: string,
 ): Promise<{ ok: boolean; reply?: string; error?: string }> {
-  if (isTauri()) return testAiLocal(ai as AiConfig, proxy)
+  if (getPlatform().capabilities.usesLocalTransport) return testAiLocal(ai as AiConfig, proxy)
   const response = await fetch(apiUrl('/api/ai/test', apiBase), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -442,7 +443,7 @@ export async function testAi(
 
 /** Load the model list from the configured provider's /models endpoint. */
 export async function fetchAiModels(ai: AiConfig, apiBase: string, proxy?: string): Promise<string[]> {
-  if (isTauri()) {
+  if (getPlatform().capabilities.usesLocalTransport) {
     let raw: string
     try {
       raw = await tauriInvoke<string>('ai_models', {
@@ -536,7 +537,7 @@ export interface StreamAiOptions {
 
 export async function summarizeStream(requestBody: unknown, options: StreamAiOptions): Promise<void> {
   const request = requestBody as SummaryRequest
-  if (isTauri()) {
+  if (getPlatform().capabilities.usesLocalTransport) {
     const messages = buildSummaryMessages({
       ...request,
       language: request.language || 'auto',
@@ -571,7 +572,7 @@ export async function summarizeStream(requestBody: unknown, options: StreamAiOpt
 }
 
 export async function translateStream(requestBody: unknown, options: StreamAiOptions): Promise<void> {
-  if (isTauri()) {
+  if (getPlatform().capabilities.usesLocalTransport) {
     const request = requestBody as TranslateRequest
     const messages = buildTranslateMessages({
       blocks: request.blocks.map((block) => ({ index: Number(block.index), text: String(block.text ?? '') })),

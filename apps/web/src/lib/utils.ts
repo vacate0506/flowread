@@ -1,6 +1,6 @@
 import DOMPurify from 'dompurify'
 import { clsx, type ClassValue } from 'clsx'
-import { isTauri } from './platform'
+import { getPlatform } from '../platform'
 
 export function cn(...inputs: ClassValue[]): string {
   return clsx(inputs)
@@ -33,16 +33,15 @@ export function apiUrl(path: string, apiBase = '', params?: Record<string, strin
 }
 
 export function imageProxyUrl(url: string, apiBase = ''): string {
-  // Tauri loads images directly from the network; only the web build needs the
-  // server-side proxy to deal with hotlink protection and CORS.
-  if (isTauri()) return url
+  // Only platforms requiring a web server proxy route remote images via /api/image.
+  if (!getPlatform().capabilities.requiresMediaProxy) return url
   return apiUrl('/api/image', apiBase, { url })
 }
 
 export function iconUrlFor(siteUrl: string | undefined, fallbackIcon: string | undefined, apiBase = ''): string | undefined {
   if (fallbackIcon) return fallbackIcon
   if (!siteUrl) return undefined
-  if (isTauri()) {
+  if (!getPlatform().capabilities.requiresMediaProxy) {
     try {
       return new URL('/favicon.ico', siteUrl).toString()
     } catch {
@@ -213,15 +212,7 @@ export function dateGroupOf(timestamp: number | undefined, now = Date.now()): Da
 /* -------------------------------------------------------------------------- */
 
 export function downloadBlob(content: string, filename: string, type: string): void {
-  const blob = new Blob([content], { type })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  getPlatform().saveFile(content, filename, type)
 }
 
 export function formatBytes(bytes: number | undefined): string {
@@ -233,20 +224,7 @@ export function formatBytes(bytes: number | undefined): string {
 }
 
 export async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text)
-    return true
-  } catch {
-    const textarea = document.createElement('textarea')
-    textarea.value = text
-    textarea.style.position = 'fixed'
-    textarea.style.opacity = '0'
-    document.body.appendChild(textarea)
-    textarea.select()
-    const ok = document.execCommand('copy')
-    textarea.remove()
-    return ok
-  }
+  return getPlatform().copyText(text)
 }
 
 export function hostnameOf(url: string | undefined): string {

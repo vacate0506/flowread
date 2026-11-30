@@ -3,8 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
       content="FlowRead 是一个跨平台 RSS 阅读器，支持网页、Android 与 Windows，内置 AI 摘要与全文翻译。"
@@ -22,6 +21,8 @@
             (stored === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
           document.documentElement.dataset.theme = dark ? 'dark' : 'light'
           document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+          const themeMeta = document.querySelector('meta[name="theme-color"]')
+          if (themeMeta) themeMeta.setAttribute('content', dark ? '#121212' : '#ffffff')
           const locale = localStorage.getItem('flowread.locale')
           if (locale) document.documentElement.lang = locale === 'en' ? 'en' : 'zh-CN'
         } catch {

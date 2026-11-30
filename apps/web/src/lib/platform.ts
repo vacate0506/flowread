@@ -1,33 +1,20 @@
-/** Runtime helpers that bridge the web build and the Tauri desktop shell. */
+/**
+ * Low-level Tauri IPC helpers and compatibility bridge to the unified PlatformAdapter.
+ * Feature components must consume `usePlatform()` / `useCapabilities()` from `src/platform`.
+ */
+
+import { getPlatform } from '../platform'
 
 export function isTauri(): boolean {
-  if (typeof window === 'undefined') return false
-  const candidate = window as { __TAURI_INTERNALS__?: unknown; __TAURI__?: unknown }
-  return Boolean(candidate.__TAURI_INTERNALS__ ?? candidate.__TAURI__)
+  return getPlatform().capabilities.usesLocalTransport
 }
 
-export function isAndroid(): boolean {
-  return typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
-}
-
-/** Android build of the Tauri app – some desktop interactions are disabled there. */
 export function isTauriAndroid(): boolean {
-  return isTauri() && isAndroid()
+  return getPlatform().id === 'android-tauri'
 }
 
-/** Open a URL in the system browser (Tauri) or a new tab (web). */
 export async function openExternal(url: string): Promise<void> {
-  if (!url) return
-  if (isTauri()) {
-    try {
-      const { openUrl } = await import('@tauri-apps/plugin-opener')
-      await openUrl(url)
-      return
-    } catch {
-      /* fall through to window.open */
-    }
-  }
-  window.open(url, '_blank', 'noopener,noreferrer')
+  return getPlatform().openExternal(url)
 }
 
 export async function tauriInvoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {

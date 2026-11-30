@@ -8,9 +8,10 @@ import { useAppStore } from '../lib/store'
 import { useT } from '../lib/useT'
 import { cn, copyText } from '../lib/utils'
 import { languageLabel } from '../lib/languages'
-import { Segmented, Spinner } from './ui'
+import { Button, IconButton, SegmentedControl, Select, Spinner } from '../design-system'
 
 const MODES: SummaryMode[] = ['tldr', 'key-points', 'detailed']
+const TRANSLATE_CODES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'fr', 'de', 'es']
 
 interface AiSummaryPanelProps {
   article: Article
@@ -63,16 +64,14 @@ export function AiSummaryPanel({ article, open, onToggle }: AiSummaryPanelProps)
       <button
         type="button"
         onClick={onToggle}
-        className="group mt-4 flex w-full items-center gap-2.5 rounded-xl border border-dashed border-line-strong px-3.5 py-2.5 text-left transition-colors hover:border-accent/40 hover:bg-accent-soft/40"
+        className="group mt-4 flex w-full items-center gap-2.5 rounded-lg border border-dashed border-line-strong px-3.5 py-2.5 text-left transition-colors hover:border-accent/45 hover:bg-accent-soft/40"
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-soft text-accent">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
           <Sparkles size={14} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[12.5px] font-semibold text-fg">
-            {cached ? t('ai.cached') : t('ai.title')}
-          </span>
-          <span className="line-clamp-1 text-[11.5px] text-muted">
+          <span className="block text-sm font-semibold text-fg">{cached ? t('ai.cached') : t('ai.title')}</span>
+          <span className="line-clamp-1 text-xs text-muted">
             {cached ? cached.text.replace(/[#*>]/g, '').slice(0, 90) : t('ai.empty')}
           </span>
         </span>
@@ -82,13 +81,13 @@ export function AiSummaryPanel({ article, open, onToggle }: AiSummaryPanelProps)
   }
 
   return (
-    <section className="relative mt-4 overflow-hidden rounded-xl border border-accent/25 bg-surface">
-      <div className="absolute inset-0 accent-gradient opacity-70" aria-hidden="true" />
+    <section className="relative mt-4 overflow-hidden rounded-lg border border-accent/25 bg-surface">
+      <div className="accent-gradient absolute inset-0 opacity-70" aria-hidden="true" />
       <div className="relative">
         <header className="flex flex-wrap items-center gap-2 px-3.5 pb-2 pt-3">
           <Sparkles size={14} className="shrink-0 text-accent" />
-          <span className="text-[12.5px] font-semibold tracking-tight">{t('ai.title')}</span>
-          <Segmented
+          <span className="text-sm font-semibold tracking-tight text-fg">{t('ai.title')}</span>
+          <SegmentedControl
             size="sm"
             className="ml-1"
             value={mode}
@@ -97,54 +96,47 @@ export function AiSummaryPanel({ article, open, onToggle }: AiSummaryPanelProps)
           />
           <div className="ml-auto flex items-center gap-0.5">
             {hasText && !running && (
-              <button
-                type="button"
+              <IconButton
+                size="sm"
                 onClick={async () => {
                   if (await copyText(text)) toast(t('ai.copied'), 'success')
                 }}
-                className="icon-button h-6 w-6"
                 title={t('ai.copy')}
                 aria-label={t('ai.copy')}
               >
-                <Copy size={12} />
-              </button>
+                <Copy size={14} />
+              </IconButton>
             )}
             {running ? (
-              <button
-                type="button"
+              <IconButton
+                size="sm"
+                tone="accent"
                 onClick={stopSummary}
-                className="icon-button h-6 w-6 text-accent"
                 title={t('ai.stopped')}
                 aria-label={t('ai.stopped')}
               >
-                <Square size={11} fill="currentColor" />
-              </button>
+                <Square size={12} fill="currentColor" />
+              </IconButton>
             ) : (
-              <button
-                type="button"
+              <IconButton
+                size="sm"
                 onClick={() => run(mode)}
-                className="icon-button h-6 w-6"
                 title={t('ai.regenerate')}
                 aria-label={t('ai.regenerate')}
               >
-                <RotateCcw size={12} />
-              </button>
+                <RotateCcw size={14} />
+              </IconButton>
             )}
-            <button
-              type="button"
-              onClick={onToggle}
-              className="icon-button h-6 w-6"
-              aria-label={t('common.close')}
-            >
-              <ChevronDown size={13} className="rotate-180" />
-            </button>
+            <IconButton size="sm" onClick={onToggle} aria-label={t('common.close')}>
+              <ChevronDown size={14} className="rotate-180" />
+            </IconButton>
           </div>
         </header>
 
-        <div className="px-4 pb-3">
+        <div className="px-4 pb-3" aria-live="polite">
           {running && !hasText && (
-            <div className="flex items-center gap-2 text-[12.5px] text-muted">
-              <Spinner size={12} className="text-accent" />
+            <div className="flex items-center gap-2 text-sm text-muted">
+              <Spinner size={14} className="text-accent" />
               {t('ai.thinking')}
             </div>
           )}
@@ -157,27 +149,24 @@ export function AiSummaryPanel({ article, open, onToggle }: AiSummaryPanelProps)
 
           {!running && !hasText && !error && (
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-[12.5px] text-muted">{t('ai.empty')}</p>
-              <button type="button" onClick={() => run(mode)} className="btn btn-primary px-2.5 py-1 text-[11.5px]">
-                <Sparkles size={11} />
+              <p className="text-sm text-muted">{t('ai.empty')}</p>
+              <Button variant="primary" size="sm" onClick={() => run(mode)} leftIcon={<Sparkles size={12} />}>
                 {t('ai.generate')}
-              </button>
+              </Button>
             </div>
           )}
 
           {error && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg bg-danger/8 px-2.5 py-2 text-[12px] text-danger">
+            <div className="flex flex-wrap items-center gap-2 rounded-md bg-danger-soft px-3 py-2 text-xs text-danger">
               <span className="min-w-0 flex-1">{error}</span>
-              <button type="button" onClick={() => run(mode)} className="btn btn-outline px-2 py-0.5 text-[11px]">
+              <Button variant="outline" size="sm" onClick={() => run(mode)}>
                 {t('common.retry')}
-              </button>
+              </Button>
             </div>
           )}
 
           {(hasText || cached) && !running && (
-            <div className="mt-2 text-[10.5px] text-subtle">
-              {model ? t('ai.disclaimer', { model }) : ''}
-            </div>
+            <div className="mt-2 text-xs text-subtle">{model ? t('ai.disclaimer', { model }) : ''}</div>
           )}
         </div>
       </div>
@@ -211,24 +200,24 @@ export function TranslationBar({ article, translatable, onTranslate, onClear }: 
   }, [active, translate.targetLanguage])
 
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2">
-      <Languages size={13} className="text-accent" />
-      <span className="text-[12px] font-semibold">{t('translate.title')}</span>
-      <select
+    <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2">
+      <Languages size={14} className="text-accent" />
+      <span className="text-sm font-semibold text-fg">{t('translate.title')}</span>
+      <Select
+        size="sm"
         value={language}
         onChange={(event) => setLanguage(event.target.value)}
-        className="rounded-md border border-line bg-bg px-1.5 py-1 text-[11px] text-muted"
         aria-label={t('translate.target')}
       >
-        {['zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'fr', 'de', 'es'].map((code) => (
+        {TRANSLATE_CODES.map((code) => (
           <option key={code} value={code}>
             {languageLabel(code)}
           </option>
         ))}
-      </select>
+      </Select>
 
       {hasTranslation && (
-        <Segmented
+        <SegmentedControl
           size="sm"
           value={translate.mode}
           onChange={(mode) => setTranslateMode(mode)}
@@ -240,35 +229,32 @@ export function TranslationBar({ article, translatable, onTranslate, onClear }: 
       )}
 
       {running && (
-        <span className="flex items-center gap-1.5 text-[11.5px] text-muted">
-          <Spinner size={11} className="text-accent" />
+        <span className="flex items-center gap-1.5 text-xs text-muted">
+          <Spinner size={12} className="text-accent" />
           {t('translate.progress', { done, total })}
         </span>
       )}
       {active && translate.status === 'error' && (
-        <span className="min-w-0 flex-1 truncate text-[11px] text-danger">{translate.error}</span>
+        <span className="min-w-0 flex-1 truncate text-xs text-danger">{translate.error}</span>
       )}
 
       <div className="ml-auto flex items-center gap-1.5">
-        {!translatable && <span className="text-[11px] text-subtle">{t('translate.noBlocks')}</span>}
+        {!translatable && <span className="text-xs text-subtle">{t('translate.noBlocks')}</span>}
         {translatable && !running && (
-          <button
-            type="button"
-            onClick={() => onTranslate(language, translate.mode)}
-            className="btn btn-primary px-2.5 py-1 text-[11px]"
-          >
+          <Button variant="primary" size="sm" onClick={() => onTranslate(language, translate.mode)}>
             {hasTranslation ? t('translate.retry') : t('translate.start')}
-          </button>
+          </Button>
         )}
         {hasTranslation && !running && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => onClear(language)}
-            className="btn btn-ghost px-2 py-1 text-[11px] text-subtle hover:text-danger"
+            leftIcon={<Trash2 size={12} />}
+            className="text-subtle hover:text-danger"
           >
-            <Trash2 size={11} />
             {t('translate.clear')}
-          </button>
+          </Button>
         )}
       </div>
     </div>

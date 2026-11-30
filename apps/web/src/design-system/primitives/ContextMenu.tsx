@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Check } from 'lucide-react'
-import { cn } from '../lib/utils'
+import { cn } from '../../lib/utils'
+import { usePlatform } from '../../platform'
 
 export interface ContextMenuItem {
   id: string
@@ -18,7 +19,7 @@ export interface ContextMenuSection {
   items: ContextMenuItem[]
 }
 
-interface ContextMenuProps {
+export interface ContextMenuProps {
   open: boolean
   x: number
   y: number
@@ -26,8 +27,9 @@ interface ContextMenuProps {
   onClose: () => void
 }
 
-/** A small, viewport-aware right-click menu rendered in a portal. */
+/** Viewport-aware portal menu with full keyboard navigation (Arrow/Home/End/Esc). */
 export function ContextMenu({ open, x, y, sections, onClose }: ContextMenuProps) {
+  const platform = usePlatform()
   const ref = useRef<HTMLDivElement>(null)
   const [position, setPosition] = useState({ x, y })
 
@@ -45,6 +47,14 @@ export function ContextMenu({ open, x, y, sections, onClose }: ContextMenuProps)
 
   useEffect(() => {
     if (!open) return
+    const unregisterBack = platform.onBackRequest(() => {
+      onClose()
+      return true
+    })
+
+    const focusItems = (): HTMLButtonElement[] =>
+      Array.from(ref.current?.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)') ?? [])
+
     const onPointerDown = (event: PointerEvent): void => {
       if (!ref.current?.contains(event.target as Node)) onClose()
     }
@@ -52,6 +62,23 @@ export function ContextMenu({ open, x, y, sections, onClose }: ContextMenuProps)
       if (event.key === 'Escape') {
         event.stopPropagation()
         onClose()
+        return
+      }
+      const items = focusItems()
+      if (items.length === 0) return
+      const currentIndex = items.indexOf(document.activeElement as HTMLButtonElement)
+      if (event.key === 'ArrowDown') {
+        event.preventDefault()
+        items[(currentIndex + 1) % items.length]?.focus()
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault()
+        items[(currentIndex - 1 + items.length) % items.length]?.focus()
+      } else if (event.key === 'Home') {
+        event.preventDefault()
+        items[0]?.focus()
+      } else if (event.key === 'End') {
+        event.preventDefault()
+        items[items.length - 1]?.focus()
       }
     }
     const onViewportChange = (): void => onClose()
@@ -61,12 +88,13 @@ export function ContextMenu({ open, x, y, sections, onClose }: ContextMenuProps)
     window.addEventListener('resize', onViewportChange)
     document.addEventListener('scroll', onViewportChange, true)
     return () => {
+      unregisterBack()
       document.removeEventListener('pointerdown', onPointerDown, true)
       document.removeEventListener('keydown', onKeyDown, true)
       window.removeEventListener('resize', onViewportChange)
       document.removeEventListener('scroll', onViewportChange, true)
     }
-  }, [open, onClose])
+  }, [open, onClose, platform])
 
   if (!open) return null
 
@@ -74,7 +102,7 @@ export function ContextMenu({ open, x, y, sections, onClose }: ContextMenuProps)
     <div
       ref={ref}
       role="menu"
-      className="fixed z-[90] max-h-[calc(100dvh-16px)] w-[238px] overflow-y-auto rounded-xl border border-line bg-elevated p-1 shadow-2xl animate-pop-in"
+      className="fixed z-[var(--z-popover)] max-h-[calc(100dvh-16px)] w-[240px] overflow-y-auto rounded-lg border border-line bg-elevated p-1 shadow-md animate-pop-in"
       style={{ left: position.x, top: position.y }}
       onClick={(event) => event.stopPropagation()}
       onPointerDown={(event) => event.stopPropagation()}
@@ -84,7 +112,7 @@ export function ContextMenu({ open, x, y, sections, onClose }: ContextMenuProps)
       {sections.map((section, sectionIndex) => (
         <div key={section.label ?? sectionIndex} className={cn(sectionIndex > 0 && 'mt-1 border-t border-line pt-1')}>
           {section.label && (
-            <div className="px-2.5 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-subtle">
+            <div className="px-2.5 pb-1 pt-1.5 text-2xs font-semibold uppercase tracking-[0.06em] text-subtle">
               {section.label}
             </div>
           )}
@@ -99,16 +127,17 @@ export function ContextMenu({ open, x, y, sections, onClose }: ContextMenuProps)
                 item.onSelect()
               }}
               className={cn(
-                'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-left text-[12.5px] transition-colors',
-                item.danger ? 'text-danger hover:bg-danger/10' : 'text-fg hover:bg-hover',
-                item.disabled && 'cursor-default text-subtle hover:bg-transparent',
+                'flex min-h-[var(--control-height-md)] w-full items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-left text-sm',
+                'transition-colors duration-[var(--duration-fast)]',
+                item.danger ? 'text-danger hover:bg-danger-soft' : 'text-fg hover:bg-hover',
+                item.disabled && 'cursor-not-allowed text-subtle opacity-50 hover:bg-transparent',
               )}
             >
               <span className={cn('flex w-4 shrink-0 justify-center', item.danger ? 'text-danger' : 'text-subtle')}>
                 {item.icon}
               </span>
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
-              {item.checked && <Check size={12} className="shrink-0 text-accent" />}
+              {item.checked && <Check size={14} className="shrink-0 text-accent" />}
             </button>
           ))}
         </div>

@@ -1,0 +1,60 @@
+import { forwardRef, type ButtonHTMLAttributes } from 'react'
+import { cn } from '../../lib/utils'
+
+export type IconButtonSize = 'sm' | 'md' | 'lg'
+export type IconButtonTone = 'default' | 'accent' | 'danger'
+
+export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  'aria-label': string
+  size?: IconButtonSize
+  tone?: IconButtonTone
+  active?: boolean
+  bordered?: boolean
+}
+
+const SIZE_CLASSES: Record<IconButtonSize, string> = {
+  sm: 'min-h-[var(--control-min-hit)] min-w-[var(--control-min-hit)] sm:h-7 sm:w-7 sm:min-h-0 sm:min-w-0',
+  md: 'min-h-[var(--control-min-hit)] min-w-[var(--control-min-hit)] h-8 w-8',
+  lg: 'min-h-[var(--control-min-hit)] min-w-[var(--control-min-hit)] h-9 w-9',
+}
+
+const TONE_CLASSES: Record<IconButtonTone, string> = {
+  default: 'text-muted hover:bg-hover hover:text-fg',
+  accent: 'text-accent hover:bg-accent-soft',
+  danger: 'text-muted hover:bg-danger-soft hover:text-danger',
+}
+
+export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
+  {
+    size = 'md',
+    tone = 'default',
+    active = false,
+    bordered = false,
+    className,
+    type = 'button',
+    children,
+    ...rest
+  },
+  ref,
+) {
+  return (
+    <button
+      ref={ref}
+      type={type}
+      data-active={active || undefined}
+      aria-pressed={active ? true : undefined}
+      className={cn(
+        'inline-flex shrink-0 items-center justify-center rounded-full',
+        'transition-[background-color,color,transform] duration-[var(--duration-fast)] ease-[var(--ease-standard)]',
+        'active:not-disabled:scale-95 disabled:cursor-not-allowed disabled:opacity-45',
+        SIZE_CLASSES[size],
+        active ? 'bg-accent-soft text-accent' : TONE_CLASSES[tone],
+        bordered && 'border border-line bg-surface',
+        className,
+      )}
+      {...rest}
+    >
+      {children}
+    </button>
+  )
+})

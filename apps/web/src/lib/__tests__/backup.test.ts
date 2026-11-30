@@ -84,5 +84,21 @@ describe('parseBackup', () => {
     expect(parsed.feeds[0]?.format).toBe('rss')
     expect(parsed.settings.ai.provider).toBe('custom')
     expect(parsed.settings.fontSize).toBe(DEFAULT_SETTINGS.fontSize)
+    expect(parsed.settings.sidebarWidth).toBe(DEFAULT_SETTINGS.sidebarWidth)
+    expect(parsed.settings.listWidth).toBe(DEFAULT_SETTINGS.listWidth)
+  })
+
+  it('clamps out-of-range pane widths when parsing backup', () => {
+    const parsed = parseBackup(
+      JSON.stringify({
+        app: BACKUP_APP,
+        version: 1,
+        feeds: [{ id: 'x', url: 'https://x.test/rss', title: 'X', format: 'rss' }],
+        folders: [],
+        settings: { sidebarWidth: 50, listWidth: 9999 },
+      }),
+    )
+    expect(parsed.settings.sidebarWidth).toBe(200)
+    expect(parsed.settings.listWidth).toBe(560)
   })
 })

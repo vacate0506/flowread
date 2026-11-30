@@ -49,7 +49,7 @@ async function setProxy(mode) {
   if ((await toggle.getAttribute('aria-checked')) !== 'true') await toggle.click()
   await section.getByLabel('代理地址').fill(proxyUrl)
   await section.getByRole('button', { name: mode === 'all' ? '全部代理' : '仅选中的订阅' }).click()
-  await dialog.getByRole('button', { name: '完成' }).click()
+  await dialog.getByRole('button', { name: '关闭' }).click()
   await page.waitForTimeout(300)
 }
 

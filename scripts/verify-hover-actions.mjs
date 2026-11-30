@@ -45,7 +45,7 @@ await settings.getByPlaceholder(/sk-…/).fill('test-key')
 await settings.getByRole('button', { name: '获取模型' }).click()
 await settings.locator('option[value="mock-gpt"]').waitFor({ state: 'attached', timeout: 15_000 })
 await settings.getByLabel('模型', { exact: true }).selectOption('mock-gpt')
-await settings.getByRole('button', { name: '完成' }).click()
+await settings.getByRole('button', { name: '关闭' }).click()
 await page.waitForTimeout(300)
 
 // Open a long-form feed so the card and hover bar have enough context.

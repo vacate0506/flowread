@@ -1,7 +1,7 @@
 import type { Article, Feed, Folder } from '../types'
-import { isTauri } from './platform'
+import { getPlatform } from '../platform'
 
-/** Storage contract shared by IndexedDB (web/PWA) and SQLite (Tauri desktop). */
+/** Storage contract shared by IndexedDB (web/PWA) and SQLite (Tauri desktop/Android). */
 export interface LocalRepository {
   init(): Promise<void>
   loadAll(): Promise<{ feeds: Feed[]; folders: Folder[]; articles: Article[]; settings: unknown }>
@@ -35,7 +35,7 @@ let cached: Promise<LocalRepository> | null = null
 export function getRepository(): Promise<LocalRepository> {
   if (!cached) {
     cached = (async () => {
-      if (isTauri()) {
+      if (getPlatform().capabilities.usesSqlite) {
         const { SqliteRepository } = await import('./repository.sqlite')
         return new SqliteRepository()
       }

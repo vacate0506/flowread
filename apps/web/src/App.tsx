@@ -7,48 +7,37 @@ import { MobileTabBar } from './components/MobileTabBar'
 import { SettingsModal } from './components/SettingsModal'
 import { AddFeedModal } from './components/AddFeedModal'
 import { Toasts } from './components/Toasts'
-import { BrandMark } from './components/FeedIcon'
-import { Spinner } from './components/ui'
+import { BrandMark, Spinner, useLayoutMode } from './design-system'
+import { PlatformProvider, usePlatform } from './platform'
 import { applyTheme, useAppStore } from './lib/store'
 import { useT } from './lib/useT'
-import { isTauri, openExternal } from './lib/platform'
 import { unreadCount } from './lib/selectors'
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Shell />
-    </BrowserRouter>
+    <PlatformProvider>
+      <BrowserRouter>
+        <Shell />
+      </BrowserRouter>
+    </PlatformProvider>
   )
 }
 
 function Shell() {
   const t = useT()
+  const platform = usePlatform()
+  useLayoutMode()
+
   const ready = useAppStore((state) => state.ready)
   const init = useAppStore((state) => state.init)
   const articles = useAppStore((state) => state.articles)
   const theme = useAppStore((state) => state.settings.theme)
-  const apiBase = useAppStore((state) => state.settings.apiBase)
   const setOnline = useAppStore((state) => state.setOnline)
-  const setSettingsOpen = useAppStore((state) => state.setSettingsOpen)
   const toast = useAppStore((state) => state.toast)
 
   useEffect(() => {
     void init()
   }, [init])
-
-  // On Android/iOS the app is served from a local scheme, so it needs an
-  // explicit FlowRead server address before any feed can be loaded.
-  useEffect(() => {
-    if (!ready) return
-    const capacitor = (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
-    if (capacitor?.isNativePlatform?.() && !apiBase) {
-      setSettingsOpen(true)
-      toast(t('mobile.serverRequired'), 'info')
-    }
-    // Only relevant for the first render after bootstrap.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready])
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)')
@@ -74,21 +63,8 @@ function Shell() {
     }
   }, [setOnline, toast, t])
 
-  // Desktop (Tauri) should send external links to the system browser instead
-  // of trying to navigate the app shell.
-  useEffect(() => {
-    if (!isTauri()) return
-    const onClick = (event: MouseEvent): void => {
-      const anchor = (event.target as HTMLElement | null)?.closest('a[href]') as HTMLAnchorElement | null
-      if (!anchor) return
-      const href = anchor.getAttribute('href') ?? ''
-      if (!/^https?:\/\//i.test(href)) return
-      event.preventDefault()
-      void openExternal(href)
-    }
-    document.addEventListener('click', onClick, true)
-    return () => document.removeEventListener('click', onClick, true)
-  }, [])
+  // Delegate external link interception to the active platform adapter (e.g. Tauri opener).
+  useEffect(() => platform.bindExternalLinks(), [platform])
 
   const unread = unreadCount(articles)
   useEffect(() => {
@@ -99,8 +75,8 @@ function Shell() {
     return (
       <div className="flex h-dvh flex-col items-center justify-center gap-4 bg-bg text-fg">
         <BrandMark size={44} />
-        <div className="flex items-center gap-2 text-[12px] text-muted">
-          <Spinner size={13} className="text-accent" />
+        <div className="flex items-center gap-2 text-xs text-muted">
+          <Spinner size={14} className="text-accent" />
           FlowRead
         </div>
       </div>
@@ -110,6 +86,7 @@ function Shell() {
   return (
     <div className="flex h-dvh min-h-0 overflow-hidden bg-bg text-fg">
       <Sidebar />
+      <MobileTabBar />
       <main className="flex min-h-0 min-w-0 flex-1">
         <Routes>
           <Route path="/" element={<TimelinePage />} />
@@ -119,7 +96,6 @@ function Shell() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      <MobileTabBar />
       <SettingsModal />
       <AddFeedModal />
       <Toasts />

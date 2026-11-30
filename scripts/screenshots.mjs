@@ -105,7 +105,7 @@ async function configureMockAi(page) {
   await dialog.getByRole('button', { name: '获取模型' }).click()
   await dialog.locator('option[value="mock-gpt"]').waitFor({ state: 'attached', timeout: 15_000 })
   await dialog.getByLabel('模型', { exact: true }).selectOption('mock-gpt')
-  await dialog.getByRole('button', { name: '完成' }).click()
+  await dialog.getByRole('button', { name: '关闭' }).click()
   await page.waitForTimeout(300)
 }
 
@@ -181,13 +181,13 @@ await page.waitForTimeout(400)
 // Dark mode, with the AI panel and translations visible.
 const darkDialog = await openSettings(page)
 await darkDialog.getByRole('button', { name: '深色' }).click()
-await darkDialog.getByRole('button', { name: '完成' }).click()
+await darkDialog.getByRole('button', { name: '关闭' }).click()
 await page.waitForTimeout(700)
 await page.screenshot({ path: `${outDir}/07-dark.png` })
 
 const lightDialog = await openSettings(page)
 await lightDialog.getByRole('button', { name: '浅色' }).click()
-await lightDialog.getByRole('button', { name: '完成' }).click()
+await lightDialog.getByRole('button', { name: '关闭' }).click()
 await page.waitForTimeout(300)
 
 // Subscriptions and settings screens.
@@ -199,7 +199,7 @@ await page.screenshot({ path: `${outDir}/08-subscriptions.png` })
 const resetDialog = await openSettings(page)
 await resetDialog.getByLabel('服务商').selectOption({ label: 'DeepSeek' })
 await resetDialog.getByPlaceholder(/sk-…/).fill('')
-await resetDialog.getByRole('button', { name: '完成' }).click()
+await resetDialog.getByRole('button', { name: '关闭' }).click()
 await page.waitForTimeout(300)
 
 await openSettings(page)
@@ -209,7 +209,7 @@ const settingsDialog = page.getByRole('dialog')
 await settingsDialog.getByText('测试连接').scrollIntoViewIfNeeded()
 await page.waitForTimeout(400)
 await page.screenshot({ path: `${outDir}/09b-settings-ai.png` })
-await page.getByRole('dialog').getByRole('button', { name: '完成' }).click()
+await page.getByRole('dialog').getByRole('button', { name: '关闭' }).click()
 
 await desktop.close()
 

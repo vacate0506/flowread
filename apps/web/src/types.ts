@@ -94,10 +94,16 @@ export interface Settings {
   refreshMinutes: number
   onboardingDone: boolean
   proxy: ProxySettings
-  /** Desktop layout: hide the subscription sidebar / article list. */
+  /** Desktop layout: hide or resize the subscription sidebar / article list. */
   sidebarHidden: boolean
   listHidden: boolean
+  sidebarWidth: number
+  listWidth: number
 }
+
+export const SIDEBAR_WIDTH_BOUNDS = { min: 200, max: 380, default: 248 } as const
+export const LIST_WIDTH_BOUNDS = { min: 300, max: 560, default: 396 } as const
+export const READER_MIN_WIDTH = 360
 
 export type ToastKind = 'info' | 'success' | 'error'
 
@@ -172,4 +178,6 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   sidebarHidden: false,
   listHidden: false,
+  sidebarWidth: SIDEBAR_WIDTH_BOUNDS.default,
+  listWidth: LIST_WIDTH_BOUNDS.default,
 }

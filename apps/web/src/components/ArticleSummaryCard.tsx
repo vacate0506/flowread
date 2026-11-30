@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ExternalLink, Loader2, Sparkles, Volume2, VolumeX, X } from 'lucide-react'
+import { ExternalLink, Sparkles, Volume2, VolumeX, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import type { Article, Feed } from '../types'
@@ -8,7 +8,7 @@ import { useAppStore, aiNeedsKey } from '../lib/store'
 import { useT } from '../lib/useT'
 import { cn } from '../lib/utils'
 import { toggleSpeech, useSpeechState } from '../lib/speech'
-import { FloatingPanel } from './FloatingPanel'
+import { Button, FloatingPanel, IconButton, Spinner } from '../design-system'
 import { FeedIcon } from './FeedIcon'
 
 interface ArticleSummaryCardProps {
@@ -18,7 +18,7 @@ interface ArticleSummaryCardProps {
   onClose: () => void
 }
 
-/** Folo-style hover card: AI summary + listen + open the full article. */
+/** Hover/sheet summary preview card: AI summary + listen + open the full article. */
 export function ArticleSummaryCard({ article, feed, anchor, onClose }: ArticleSummaryCardProps) {
   const t = useT()
   const navigate = useNavigate()
@@ -52,32 +52,26 @@ export function ArticleSummaryCard({ article, feed, anchor, onClose }: ArticleSu
   }
 
   return (
-    <FloatingPanel
-      open
-      x={anchor.left - 36}
-      y={anchor.bottom + 8}
-      width={396}
-      onClose={onClose}
-    >
+    <FloatingPanel open x={anchor.left - 36} y={anchor.bottom + 8} width={396} onClose={onClose}>
       <header className="flex items-center gap-2 border-b border-line px-3.5 py-2.5">
         {feed && <FeedIcon feed={feed} size={18} />}
-        <span className="min-w-0 flex-1 truncate text-[11.5px] font-medium text-muted">{feed?.title ?? ''}</span>
-        <button type="button" onClick={onClose} className="icon-button h-6 w-6" aria-label={t('common.close')}>
-          <X size={13} />
-        </button>
+        <span className="min-w-0 flex-1 truncate text-xs font-medium text-muted">{feed?.title ?? ''}</span>
+        <IconButton size="sm" onClick={onClose} aria-label={t('common.close')}>
+          <X size={14} />
+        </IconButton>
       </header>
 
-      <div className="max-h-[62vh] overflow-y-auto px-4 pb-3 pt-3">
-        <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug tracking-tight">{article.title}</h3>
+      <div className="max-h-[62vh] overflow-y-auto px-4 pb-3 pt-3" aria-live="polite">
+        <h3 className="line-clamp-2 text-md font-semibold leading-snug tracking-tight text-fg">{article.title}</h3>
 
-        <div className="mt-3 flex items-center gap-1.5 text-[10.5px] font-medium text-accent">
-          <Sparkles size={11} />
+        <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-accent">
+          <Sparkles size={12} />
           {running ? t('summary.generating') : t('reader.ai')}
         </div>
 
         {running && !text && (
-          <div className="mt-2 flex items-center gap-2 text-[12px] text-muted">
-            <Loader2 size={12} className="animate-spin text-accent" />
+          <div className="mt-2 flex items-center gap-2 text-sm text-muted">
+            <Spinner size={14} className="text-accent" />
             {t('summary.generating')}
           </div>
         )}
@@ -89,11 +83,11 @@ export function ArticleSummaryCard({ article, feed, anchor, onClose }: ArticleSu
         )}
 
         {!text && !running && !error && !needsKey && (
-          <p className="mt-2 text-[12px] text-muted">{t('summary.empty')}</p>
+          <p className="mt-2 text-sm text-muted">{t('summary.empty')}</p>
         )}
 
         {needsKey && !text && (
-          <div className="mt-2 rounded-lg bg-hover px-3 py-2 text-[11.5px] text-muted">
+          <div className="mt-2 rounded-md bg-hover px-3 py-2 text-xs text-muted">
             <p>{t('ai.needConfig')}</p>
             <button
               type="button"
@@ -101,7 +95,7 @@ export function ArticleSummaryCard({ article, feed, anchor, onClose }: ArticleSu
                 onClose()
                 setSettingsOpen(true)
               }}
-              className="mt-1.5 text-[11px] font-medium text-accent hover:underline"
+              className="mt-1.5 text-xs font-medium text-accent hover:underline"
             >
               {t('summary.configure')}
             </button>
@@ -109,38 +103,40 @@ export function ArticleSummaryCard({ article, feed, anchor, onClose }: ArticleSu
         )}
 
         {error && (
-          <div className="mt-2 rounded-lg bg-danger/8 px-2.5 py-2 text-[11.5px] text-danger">
+          <div className="mt-2 rounded-md bg-danger-soft px-3 py-2 text-xs text-danger">
             <p className="break-words">{error}</p>
             <button
               type="button"
               onClick={() => void summarize(article.id, article.aiSummary?.mode ?? 'key-points')}
-              className="mt-1.5 text-[11px] font-medium underline-offset-2 hover:underline"
+              className="mt-1.5 text-xs font-medium underline-offset-2 hover:underline"
             >
               {t('summary.retry')}
             </button>
           </div>
         )}
 
-        {text && <p className="mt-2 text-[10px] text-subtle">{t('summary.note')}</p>}
+        {text && <p className="mt-2 text-xs text-subtle">{t('summary.note')}</p>}
       </div>
 
       <footer className="flex items-center gap-1.5 border-t border-line px-3 py-2">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => toggleSpeech(article)}
-          className={cn('btn btn-ghost gap-1.5 px-2.5 py-1.5 text-[11.5px]', speaking && 'text-accent')}
+          leftIcon={speaking ? <VolumeX size={14} /> : <Volume2 size={14} />}
+          className={cn(speaking && 'text-accent')}
         >
-          {speaking ? <VolumeX size={13} /> : <Volume2 size={13} />}
           {speaking ? t('actions.stopListening') : t('actions.listen')}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="primary"
+          size="sm"
           onClick={openArticle}
-          className="btn btn-primary ml-auto gap-1.5 px-3 py-1.5 text-[11.5px]"
+          rightIcon={<ExternalLink size={12} />}
+          className="ml-auto"
         >
           {t('summary.openArticle')}
-          <ExternalLink size={12} />
-        </button>
+        </Button>
       </footer>
     </FloatingPanel>
   )

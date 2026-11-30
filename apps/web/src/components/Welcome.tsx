@@ -2,9 +2,8 @@ import { useState } from 'react'
 import { Cpu, Database, FolderInput, Globe2, Plus, Sparkles } from 'lucide-react'
 import { useAppStore } from '../lib/store'
 import { useT } from '../lib/useT'
-import { BrandMark } from './FeedIcon'
+import { BrandMark, Button } from '../design-system'
 import { OpmlImportButton } from './OpmlImportButton'
-import { Spinner } from './ui'
 
 export function Welcome() {
   const t = useT()
@@ -45,48 +44,50 @@ export function Welcome() {
         <div className="absolute -inset-6 rounded-full bg-accent/10 blur-2xl" aria-hidden="true" />
         <BrandMark size={52} />
       </div>
-      <h2 className="text-balance text-[21px] font-semibold tracking-tight">{t('welcome.title')}</h2>
-      <p className="mt-2 max-w-[340px] text-[12.5px] leading-relaxed text-muted">{t('welcome.desc')}</p>
+      <h2 className="text-balance text-lg font-semibold tracking-tight text-fg">{t('welcome.title')}</h2>
+      <p className="mt-2 max-w-[340px] text-sm leading-relaxed text-muted">{t('welcome.desc')}</p>
 
       <div className="mt-6 flex w-full max-w-[320px] flex-col gap-2">
-        <OpmlImportButton variant="primary" className="w-full justify-center py-2 text-[12.5px]" />
+        <OpmlImportButton variant="primary" size="md" fullWidth />
         <div className="flex gap-2">
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="md"
+            loading={loadingSample}
+            leftIcon={<Cpu size={14} />}
             onClick={() => void loadSample()}
-            disabled={loadingSample}
-            className="btn btn-outline flex-1 justify-center py-2 text-[12px]"
+            className="flex-1"
           >
-            {loadingSample ? <Spinner size={12} /> : <Cpu size={12} />}
             {t('welcome.sample')}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="outline"
+            size="md"
+            leftIcon={<Plus size={14} />}
             onClick={() => setAddFeedOpen(true)}
-            className="btn btn-outline flex-1 justify-center py-2 text-[12px]"
+            className="flex-1"
           >
-            <Plus size={12} />
             {t('welcome.add')}
-          </button>
+          </Button>
         </div>
       </div>
 
       <div className="mt-9 w-full max-w-[340px] space-y-3 text-left">
         {features.map((feature) => (
-          <div key={feature.title} className="flex items-start gap-2.5 rounded-lg px-1 py-0.5">
-            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
+          <div key={feature.title} className="flex items-start gap-2.5 rounded-md px-1 py-0.5">
+            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
               {feature.icon}
             </span>
             <div className="min-w-0">
-              <p className="text-[12px] font-medium text-fg">{feature.title}</p>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-subtle">{feature.desc}</p>
+              <p className="text-sm font-medium text-fg">{feature.title}</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-subtle">{feature.desc}</p>
             </div>
           </div>
         ))}
       </div>
 
-      <p className="mt-8 flex items-center gap-1.5 text-[10.5px] text-subtle">
-        <FolderInput size={11} />
+      <p className="mt-8 flex items-center gap-1.5 text-xs text-subtle">
+        <FolderInput size={12} />
         OPML · RSS 2.0 · Atom · JSON Feed
       </p>
     </div>
