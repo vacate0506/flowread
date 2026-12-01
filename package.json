@@ -24,6 +24,9 @@
     "android:build": "node scripts/build-android.mjs",
     "android:dev": "pnpm --filter @flowread/desktop exec tauri android dev",
     "android:init": "pnpm --filter @flowread/desktop exec tauri android init",
+    "release:pack": "node scripts/pack-release.mjs",
+    "release:win": "node scripts/pack-release.mjs --win",
+    "release:android": "node scripts/pack-release.mjs --android",
     "docker:up": "docker compose up -d --build"
   },
   "pnpm": {
