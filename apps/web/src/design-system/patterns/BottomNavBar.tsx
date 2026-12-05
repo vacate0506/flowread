@@ -33,7 +33,7 @@ export function BottomNavBar({ items, fab }: BottomNavBarProps) {
   return (
     <nav
       aria-label="Primary navigation"
-      className="app-safe-bottom fixed inset-x-0 bottom-0 z-[var(--z-nav)] border-t border-line bg-surface/96 backdrop-blur sm:hidden"
+      className="app-safe-bottom fixed inset-x-0 bottom-0 z-[var(--z-nav)] border-t border-line bg-surface sm:hidden"
     >
       <div
         className="mx-auto grid h-[var(--bottom-nav-height)] max-w-lg items-stretch px-1"
@@ -46,11 +46,11 @@ export function BottomNavBar({ items, fab }: BottomNavBarProps) {
           <button
             type="button"
             onClick={fab.onClick}
-            className="flex min-h-[48px] flex-col items-center justify-center text-subtle transition-transform active:scale-95"
+            className="flex min-h-[48px] flex-col items-center justify-center text-subtle transition-transform active:scale-[0.98]"
             aria-label={fab.label}
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-accent-fg shadow-sm">
-              <Plus size={20} />
+            <span className="flex h-10 w-10 items-center justify-center rounded-md bg-accent text-accent-fg shadow-xs">
+              <Plus size={18} strokeWidth={1.5} />
             </span>
           </button>
         )}
@@ -67,18 +67,18 @@ function BottomNavItem({ item }: { item: NavDestination }) {
     <>
       <span
         className={cn(
-          'relative flex h-7 w-14 items-center justify-center rounded-full transition-colors duration-[var(--duration-fast)]',
-          item.active ? 'bg-accent-soft text-accent' : 'text-muted',
+          'relative flex h-7 w-12 items-center justify-center rounded-md transition-colors duration-[var(--duration-fast)]',
+          item.active ? 'bg-active text-fg' : 'text-muted',
         )}
       >
         {item.icon}
         {item.badge != null && item.badge > 0 && (
-          <span className="absolute -top-1 right-1 rounded-full bg-accent px-1.5 text-2xs font-semibold leading-[15px] text-accent-fg tabular-nums">
+          <span className="absolute -top-1 right-0.5 rounded-xs bg-accent px-1 text-2xs font-medium leading-[15px] text-accent-fg tabular-nums">
             {item.badge > 99 ? '99+' : item.badge}
           </span>
         )}
       </span>
-      <span className={cn('mt-0.5 truncate text-xs font-medium', item.active ? 'text-accent' : 'text-muted')}>
+      <span className={cn('mt-1 truncate text-xs font-medium', item.active ? 'text-fg' : 'text-muted')}>
         {item.label}
       </span>
     </>

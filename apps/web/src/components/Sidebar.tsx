@@ -16,7 +16,7 @@ import { useT } from '../lib/useT'
 import { usePlatform } from '../platform'
 import { cn, formatRelativeTime } from '../lib/utils'
 import { unreadByFeed, unreadCount } from '../lib/selectors'
-import { Badge, BrandMark, IconButton, ProgressBar, ResizeHandle, Spinner, TruncatedTooltip } from '../design-system'
+import { BrandMark, IconButton, ProgressBar, ResizeHandle, Spinner, TruncatedTooltip } from '../design-system'
 import { FeedContextMenu } from './FeedContextMenu'
 import { FeedRow } from '../features/sidebar/FeedRow'
 import { useFeedDragReorder } from '../features/sidebar/useFeedDragReorder'
@@ -122,37 +122,22 @@ export function Sidebar() {
     <>
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-[var(--z-backdrop)] bg-overlay backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-[var(--z-backdrop)] bg-overlay lg:hidden"
           onClick={close}
           aria-hidden="true"
         />
       )}
       <aside
         className={cn(
-          'app-safe-top fixed inset-y-0 left-0 z-[var(--z-modal)] flex w-[284px] flex-col border-r border-line bg-sidebar transition-[transform,visibility] duration-[var(--duration-normal)] ease-[var(--ease-standard)]',
+          'app-safe-top fixed inset-y-0 left-0 z-[var(--z-modal)] flex w-[280px] flex-col border-r border-line bg-sidebar transition-[transform,visibility] duration-[var(--duration-normal)] ease-[var(--ease-standard)]',
           'lg:relative lg:z-auto lg:visible lg:w-[var(--sidebar-width)] lg:shrink-0 lg:translate-x-0',
           sidebarOpen ? 'visible translate-x-0' : 'invisible -translate-x-full',
           settings.sidebarHidden && 'lg:hidden',
         )}
       >
-        <div className="flex items-center gap-2.5 px-4 pb-3 pt-4">
-          <BrandMark size={28} />
-          <div className="min-w-0 flex-1">
-            <div className="text-md font-semibold leading-tight tracking-tight text-fg">FlowRead</div>
-            <div className="text-xs font-medium text-subtle">{t('app.tagline')}</div>
-          </div>
-          <IconButton
-            size="sm"
-            bordered
-            onClick={() => {
-              setAddFeedOpen(true)
-              close()
-            }}
-            aria-label={t('nav.addFeed')}
-            title={t('nav.addFeed')}
-          >
-            <Plus size={16} />
-          </IconButton>
+        <div className="flex h-[var(--header-height)] shrink-0 items-center gap-2 px-4">
+          <BrandMark size={24} />
+          <span className="min-w-0 flex-1 truncate text-md font-medium text-fg">FlowRead</span>
           {platform.capabilities.collapsiblePanes && (
             <IconButton
               size="sm"
@@ -161,18 +146,18 @@ export function Sidebar() {
               aria-label={t('layout.hideSidebar')}
               title={t('layout.hideSidebar')}
             >
-              <PanelLeftClose size={16} />
+              <PanelLeftClose size={16} strokeWidth={1.5} />
             </IconButton>
           )}
           <IconButton size="sm" onClick={close} className="lg:hidden" aria-label={t('common.close')}>
-            <X size={16} />
+            <X size={16} strokeWidth={1.5} />
           </IconButton>
         </div>
 
-        <nav className="space-y-0.5 px-2">
+        <nav className="space-y-1 px-2">
           <NavItem
             to="/"
-            icon={<Inbox size={16} />}
+            icon={<Inbox size={16} strokeWidth={1.5} />}
             label={t('nav.timeline')}
             count={unread}
             active={location.pathname === '/'}
@@ -180,7 +165,7 @@ export function Sidebar() {
           />
           <NavItem
             to="/starred"
-            icon={<Star size={16} />}
+            icon={<Star size={16} strokeWidth={1.5} />}
             label={t('nav.starred')}
             count={starred}
             active={location.pathname === '/starred'}
@@ -188,7 +173,7 @@ export function Sidebar() {
           />
           <NavItem
             to="/subscriptions"
-            icon={<Rss size={16} />}
+            icon={<Rss size={16} strokeWidth={1.5} />}
             label={t('nav.subscriptions')}
             count={feeds.length}
             active={location.pathname === '/subscriptions'}
@@ -196,8 +181,8 @@ export function Sidebar() {
           />
         </nav>
 
-        <div className="mt-4 flex items-center justify-between px-4 pb-1">
-          <span className="text-xs font-semibold uppercase tracking-[0.06em] text-subtle">
+        <div className="mt-6 flex items-center justify-between px-4 pb-2">
+          <span className="text-xs font-medium text-subtle">
             {t('sidebar.feeds')}
           </span>
           <IconButton
@@ -207,14 +192,15 @@ export function Sidebar() {
               close()
             }}
             aria-label={t('nav.addFeed')}
+            title={t('nav.addFeed')}
           >
-            <Plus size={14} />
+            <Plus size={16} strokeWidth={1.5} />
           </IconButton>
         </div>
 
-        <div data-feed-scroll className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+        <div data-feed-scroll className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
           {feeds.length === 0 && (
-            <p className="px-2 py-3 text-xs leading-relaxed text-subtle">{t('subs.empty.desc')}</p>
+            <p className="px-2 py-2 text-xs leading-relaxed text-subtle">{t('subs.empty.desc')}</p>
           )}
 
           {folders.map((folder) => {
@@ -223,7 +209,7 @@ export function Sidebar() {
             const collapsed = collapsedFolders.has(folder.id)
             const isOver = drag.folderOver === folder.id
             return (
-              <div key={folder.id} className="mb-1">
+              <div key={folder.id} className="mb-2">
                 <button
                   type="button"
                   onClick={() => toggleFolder(folder.id)}
@@ -238,18 +224,21 @@ export function Sidebar() {
                   data-folder-row={folder.id}
                   aria-expanded={!collapsed}
                   className={cn(
-                    'flex min-h-[var(--control-height-sm)] w-full items-center gap-1.5 rounded-sm px-2 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-hover',
+                    'flex h-8 w-full items-center gap-2 rounded-md px-2 text-xs font-medium text-muted transition-colors hover:bg-hover',
                     isOver && 'bg-accent-soft text-accent ring-1 ring-accent/40',
                   )}
                 >
-                  <ChevronRight
-                    size={12}
-                    className={cn('transition-transform duration-[var(--duration-fast)]', !collapsed && 'rotate-90')}
-                  />
+                  <span className="flex w-4 shrink-0 justify-center text-subtle">
+                    <ChevronRight
+                      size={14}
+                      strokeWidth={1.5}
+                      className={cn('transition-transform duration-[var(--duration-fast)]', !collapsed && 'rotate-90')}
+                    />
+                  </span>
                   <TruncatedTooltip text={folder.name} className="min-w-0 flex-1 truncate text-left" />
                 </button>
                 {!collapsed && (
-                  <div className="mt-0.5 space-y-px" onDragLeave={() => drag.setDropTarget(null)}>
+                  <div className="mt-1 space-y-0.5" onDragLeave={() => drag.setDropTarget(null)}>
                     {list.map(renderFeedRow)}
                   </div>
                 )}
@@ -258,24 +247,24 @@ export function Sidebar() {
           })}
 
           {grouped.ungrouped.length > 0 && (
-            <div className={cn('space-y-px', folders.length > 0 && 'mt-1.5 border-t border-line pt-2')}>
+            <div className={cn('space-y-0.5', folders.length > 0 && 'mt-2 border-t border-line pt-2')}>
               {grouped.ungrouped.map(renderFeedRow)}
             </div>
           )}
         </div>
 
-        <footer className="app-safe-bottom border-t border-line p-2">
+        <footer className="app-safe-bottom space-y-1 border-t border-line p-2">
           {refreshing.running ? (
-            <div className="px-2 py-1.5">
+            <div className="px-2 py-2">
               <div className="flex items-center gap-2 text-xs text-muted">
-                <Spinner size={12} className="text-accent" />
+                <Spinner size={14} className="text-accent" />
                 <span className="tabular-nums">
                   {t('refresh.progress', { done: refreshing.done, total: refreshing.total })}
                 </span>
               </div>
               <ProgressBar
                 size="thin"
-                className="mt-1.5"
+                className="mt-2"
                 value={refreshing.total ? (refreshing.done / refreshing.total) * 100 : 0}
                 aria-label={t('refresh.progress', { done: refreshing.done, total: refreshing.total })}
               />
@@ -284,10 +273,12 @@ export function Sidebar() {
             <button
               type="button"
               onClick={() => void refreshAll()}
-              className="flex min-h-[var(--control-height-sm)] w-full items-center gap-2 rounded-sm px-2 py-1.5 text-xs text-subtle transition-colors hover:bg-hover hover:text-fg disabled:opacity-45"
+              className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-xs text-subtle transition-colors hover:bg-hover hover:text-fg disabled:opacity-45"
               disabled={feeds.length === 0}
             >
-              <RefreshCw size={14} />
+              <span className="flex w-4 shrink-0 justify-center">
+                <RefreshCw size={14} strokeWidth={1.5} />
+              </span>
               <span className="truncate">
                 {lastUpdated
                   ? t('subs.feed.updated', { time: formatRelativeTime(lastUpdated, settings.locale) })
@@ -301,9 +292,11 @@ export function Sidebar() {
               setSettingsOpen(true)
               close()
             }}
-            className="flex min-h-[var(--control-height-md)] w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-hover hover:text-fg"
+            className="flex min-h-[var(--control-height-md)] w-full items-center gap-2 rounded-md px-2 text-sm font-medium text-muted transition-colors hover:bg-hover hover:text-fg"
           >
-            <Settings size={16} />
+            <span className="flex w-4 shrink-0 justify-center text-subtle">
+              <Settings size={16} strokeWidth={1.5} />
+            </span>
             {t('nav.settings')}
           </button>
         </footer>
@@ -359,13 +352,17 @@ function NavItem({
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex min-h-[var(--control-height-md)] items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors',
+        'flex min-h-[var(--control-height-md)] items-center gap-2 rounded-md px-2 text-sm font-medium transition-colors',
         active ? 'bg-surface text-fg shadow-xs ring-1 ring-line' : 'text-muted hover:bg-hover hover:text-fg',
       )}
     >
-      <span className={cn('shrink-0', active ? 'text-accent' : 'text-subtle')}>{icon}</span>
+      <span className={cn('flex w-4 shrink-0 justify-center', active ? 'text-fg' : 'text-subtle')}>{icon}</span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      {count != null && count > 0 && <Badge tone="neutral">{count > 999 ? '999+' : count}</Badge>}
+      {count != null && count > 0 && (
+        <span className="shrink-0 font-mono text-xs tabular-nums text-subtle">
+          {count > 999 ? '999+' : count}
+        </span>
+      )}
     </Link>
   )
 }

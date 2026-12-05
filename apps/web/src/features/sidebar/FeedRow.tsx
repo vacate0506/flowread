@@ -48,7 +48,9 @@ export function FeedRow({
     <div
       data-feed-row={feed.id}
       className={cn(
-        'group/feed relative',
+        'group/feed relative flex min-h-[var(--control-height-md)] items-center rounded-md transition-colors',
+        active ? 'bg-active font-medium text-fg' : 'text-muted hover:bg-hover hover:text-fg',
+        dragging && 'opacity-40',
         dropPosition === 'before' &&
           'before:absolute before:inset-x-2 before:-top-px before:z-10 before:h-0.5 before:rounded-full before:bg-accent',
         dropPosition === 'after' &&
@@ -72,13 +74,33 @@ export function FeedRow({
         onDragStart={onDragStart}
         onDragEnd={onDragEnd}
         className={cn(
-          'relative flex min-h-[var(--control-height-md)] items-center gap-2 rounded-md py-1.5 pl-2.5 pr-8 text-sm transition-colors',
+          'flex min-h-[var(--control-height-md)] min-w-0 flex-1 items-center gap-2 px-2 text-sm',
           reorderEnabled && 'cursor-grab active:cursor-grabbing',
-          active ? 'bg-active font-medium text-fg' : 'text-muted hover:bg-hover hover:text-fg',
-          dragging && 'opacity-40',
         )}
       >
-        <FeedIcon feed={feed} size={16} />
+        <span className="flex w-4 shrink-0 items-center justify-center">
+          <FeedIcon feed={feed} size={16} />
+        </span>
+        <TruncatedTooltip text={feed.title} className="min-w-0 flex-1 truncate" />
+        {(feed.useProxy || feed.lastError || unread > 0) && (
+          <span className="flex shrink-0 items-center gap-1.5 lg:group-hover/feed:hidden lg:group-focus-within/feed:hidden">
+            {feed.useProxy && (
+              <span title={t('menu.proxy')} className="flex shrink-0 items-center text-subtle">
+                <Globe2 size={14} strokeWidth={1.5} aria-label={t('menu.proxy')} />
+              </span>
+            )}
+            {feed.lastError && (
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-danger" title={feed.lastError} />
+            )}
+            {unread > 0 && (
+              <span className={cn('font-mono text-xs tabular-nums', active ? 'text-fg' : 'text-subtle')}>
+                {unread > 99 ? '99+' : unread}
+              </span>
+            )}
+          </span>
+        )}
+      </Link>
+      <div className="flex shrink-0 items-center gap-0.5 pr-1 lg:hidden lg:group-hover/feed:flex lg:group-focus-within/feed:flex">
         {reorderEnabled && (
           <span
             role="button"
@@ -90,36 +112,26 @@ export function FeedRow({
               event.stopPropagation()
             }}
             onPointerDown={onPointerDragStart}
-            className="flex h-6 w-5 shrink-0 touch-none items-center justify-center rounded-xs text-subtle opacity-100 transition-opacity lg:opacity-0 lg:group-hover/feed:opacity-100 lg:focus-visible:opacity-100"
+            className="flex h-7 w-6 shrink-0 touch-none items-center justify-center rounded-xs text-subtle transition-colors hover:bg-active hover:text-fg"
           >
-            <GripVertical size={12} />
+            <GripVertical size={14} strokeWidth={1.5} />
           </span>
         )}
-        <TruncatedTooltip text={feed.title} className="min-w-0 flex-1 truncate" />
-        {feed.useProxy && <Globe2 size={12} className="shrink-0 text-accent" aria-label={t('menu.proxy')} />}
-        {feed.lastError && (
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-danger" title={feed.lastError} />
-        )}
-        {unread > 0 && (
-          <span className={cn('shrink-0 text-xs tabular-nums', active ? 'font-medium text-fg' : 'text-subtle')}>
-            {unread > 99 ? '99+' : unread}
-          </span>
-        )}
-      </Link>
-      <button
-        type="button"
-        aria-label={t('reader.more')}
-        title={t('reader.more')}
-        onClick={(event) => {
-          event.preventDefault()
-          event.stopPropagation()
-          const rect = event.currentTarget.getBoundingClientRect()
-          onMore(feed.id, rect.left, rect.bottom + 4)
-        }}
-        className="absolute right-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-sm text-subtle opacity-100 transition-opacity hover:bg-hover hover:text-fg lg:opacity-0 lg:group-hover/feed:opacity-100 lg:focus-visible:opacity-100"
-      >
-        <MoreHorizontal size={14} />
-      </button>
+        <button
+          type="button"
+          aria-label={t('reader.more')}
+          title={t('reader.more')}
+          onClick={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            const rect = event.currentTarget.getBoundingClientRect()
+            onMore(feed.id, rect.left, rect.bottom + 4)
+          }}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xs text-subtle transition-colors hover:bg-active hover:text-fg"
+        >
+          <MoreHorizontal size={16} strokeWidth={1.5} />
+        </button>
+      </div>
     </div>
   )
 }

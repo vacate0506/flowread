@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Languages, Sparkles, Star } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Languages, Star, TextQuote } from 'lucide-react'
 import { useT } from '../../lib/useT'
 import { cn } from '../../lib/utils'
 
@@ -16,8 +16,8 @@ export interface ReaderMobileBarProps {
 }
 
 /**
- * Thumb-friendly Material 3 bottom toolbar for mobile/tablet readers (< lg).
- * Places Previous/Next article navigation alongside AI, Translate, and Star.
+ * Thumb-friendly bottom toolbar for mobile/tablet readers (< lg).
+ * Places Previous/Next article navigation alongside Summary, Translate, and Star.
  */
 export function ReaderMobileBar({
   hasPrev,
@@ -36,35 +36,42 @@ export function ReaderMobileBar({
   return (
     <nav
       aria-label="Article actions"
-      className="app-safe-bottom z-[var(--z-nav)] shrink-0 border-t border-line bg-surface/96 px-1 py-1 lg:hidden"
+      className="app-safe-bottom z-[var(--z-nav)] shrink-0 border-t border-line bg-surface px-1 py-1 lg:hidden"
     >
       <div className="mx-auto grid max-w-lg grid-cols-5 items-stretch">
         <BarButton
-          icon={<ChevronLeft size={20} />}
+          icon={<ChevronLeft size={18} strokeWidth={1.5} />}
           label={t('reader.prev')}
           disabled={!hasPrev}
           onClick={onPrev}
         />
         <BarButton
-          icon={<Sparkles size={18} />}
-          label="AI"
+          icon={<TextQuote size={18} strokeWidth={1.5} />}
+          label={t('reader.aiShort')}
           active={aiActive}
           onClick={onToggleAi}
         />
         <BarButton
-          icon={<Languages size={18} />}
+          icon={<Languages size={18} strokeWidth={1.5} />}
           label={t('reader.translate')}
           active={translateActive}
           onClick={onToggleTranslate}
         />
         <BarButton
-          icon={<Star size={18} fill={starred ? 'currentColor' : 'none'} />}
+          icon={
+            <Star
+              size={18}
+              strokeWidth={1.5}
+              fill={starred ? 'currentColor' : 'none'}
+              className={cn(starred && 'text-accent')}
+            />
+          }
           label={starred ? t('reader.unstar') : t('reader.star')}
           active={starred}
           onClick={onToggleStar}
         />
         <BarButton
-          icon={<ChevronRight size={20} />}
+          icon={<ChevronRight size={18} strokeWidth={1.5} />}
           label={t('reader.next')}
           disabled={!hasNext}
           onClick={onNext}
@@ -95,15 +102,15 @@ function BarButton({
       aria-pressed={active || undefined}
       aria-label={label}
       className={cn(
-        'flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-lg px-1 transition-colors',
+        'flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-md px-1 transition-colors',
         'active:not-disabled:bg-active disabled:cursor-not-allowed disabled:opacity-35',
-        active ? 'text-accent' : 'text-muted',
+        active ? 'text-fg' : 'text-muted',
       )}
     >
       <span
         className={cn(
-          'flex h-7 w-12 items-center justify-center rounded-full transition-colors',
-          active && 'bg-accent-soft',
+          'flex h-7 w-12 items-center justify-center rounded-md transition-colors',
+          active && 'bg-active',
         )}
       >
         {icon}

@@ -20,7 +20,6 @@ import { useT } from '../lib/useT'
 import { useCapabilities } from '../platform'
 import { articleCountByFeed, unreadByFeed } from '../lib/selectors'
 import {
-  Badge,
   Button,
   Checkbox,
   ContextMenu,
@@ -209,13 +208,13 @@ export function SubscriptionsPage() {
         {
           id: 'add',
           label: t('subs.add'),
-          icon: <Plus size={14} />,
+          icon: <Plus size={16} strokeWidth={1.5} />,
           onSelect: () => setAddFeedOpen(true),
         },
         {
           id: 'import',
           label: t('subs.import'),
-          icon: <FolderInput size={14} />,
+          icon: <FolderInput size={16} strokeWidth={1.5} />,
           onSelect: () => {
             mobileOpmlWrapRef.current?.querySelector<HTMLInputElement>('input[type="file"]')?.click()
           },
@@ -223,7 +222,7 @@ export function SubscriptionsPage() {
         {
           id: 'export',
           label: t('subs.export'),
-          icon: <Upload size={14} />,
+          icon: <Upload size={16} strokeWidth={1.5} />,
           disabled: feeds.length === 0,
           onSelect: exportOpml,
         },
@@ -233,9 +232,9 @@ export function SubscriptionsPage() {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-bg">
-      <header className="app-safe-top glass-panel z-[var(--z-header)] shrink-0 border-b border-line">
-        <div className="mx-auto w-full max-w-[900px] px-2.5 py-2 sm:px-4 sm:py-2.5 lg:px-6">
-          <div className="flex min-h-[var(--header-height)] items-center gap-1.5 sm:min-h-0 sm:gap-2">
+      <header className="app-safe-top z-[var(--z-header)] shrink-0 border-b border-line bg-bg">
+        <div className="mx-auto w-full max-w-[900px] px-4 py-3 lg:px-6">
+          <div className="flex min-h-[var(--control-height-md)] items-center gap-2">
             {capabilities.collapsiblePanes && sidebarHidden && (
               <IconButton
                 size="md"
@@ -244,7 +243,7 @@ export function SubscriptionsPage() {
                 aria-label={t('layout.showSidebar')}
                 title={t('layout.showSidebar')}
               >
-                <PanelLeftOpen size={16} />
+                <PanelLeftOpen size={16} strokeWidth={1.5} />
               </IconButton>
             )}
             <IconButton
@@ -253,16 +252,15 @@ export function SubscriptionsPage() {
               className="sm:hidden"
               aria-label={t('nav.openSidebar')}
             >
-              <Menu size={18} />
+              <Menu size={18} strokeWidth={1.5} />
             </IconButton>
-            <Rss size={16} className="hidden shrink-0 text-accent sm:block" />
-            <h1 className="shrink-0 whitespace-nowrap text-md font-semibold tracking-tight text-fg">
+            <h1 className="shrink-0 whitespace-nowrap text-md font-medium text-fg">
               {t('subs.title')}
             </h1>
-            <Badge tone="neutral">{feeds.length}</Badge>
+            <span className="shrink-0 font-mono text-xs tabular-nums text-subtle">{feeds.length}</span>
 
             {/* Desktop & tablet inline actions */}
-            <div className="ml-auto hidden items-center gap-1.5 sm:flex">
+            <div className="ml-auto hidden items-center gap-2 sm:flex">
               <OpmlImportButton size="sm" />
               <Button variant="primary" size="sm" onClick={() => setAddFeedOpen(true)}>
                 {t('subs.add')}
@@ -274,7 +272,7 @@ export function SubscriptionsPage() {
                 title={t('subs.export')}
                 aria-label={t('subs.export')}
               >
-                <Upload size={16} />
+                <Upload size={16} strokeWidth={1.5} />
               </IconButton>
               <IconButton
                 size="md"
@@ -283,12 +281,12 @@ export function SubscriptionsPage() {
                 title={t('subs.refresh')}
                 aria-label={t('subs.refresh')}
               >
-                {refreshing.running ? <Spinner size={14} /> : <RefreshCw size={16} />}
+                {refreshing.running ? <Spinner size={14} /> : <RefreshCw size={16} strokeWidth={1.5} />}
               </IconButton>
             </div>
 
             {/* Compact mobile top bar: never crowds title or overflows */}
-            <div className="ml-auto flex items-center gap-0.5 sm:hidden">
+            <div className="ml-auto flex items-center gap-1 sm:hidden">
               <IconButton
                 size="md"
                 onClick={() => void refreshAll()}
@@ -296,7 +294,7 @@ export function SubscriptionsPage() {
                 title={t('subs.refresh')}
                 aria-label={t('subs.refresh')}
               >
-                {refreshing.running ? <Spinner size={15} /> : <RefreshCw size={18} />}
+                {refreshing.running ? <Spinner size={16} /> : <RefreshCw size={18} strokeWidth={1.5} />}
               </IconButton>
               <IconButton
                 size="md"
@@ -304,7 +302,7 @@ export function SubscriptionsPage() {
                 aria-label={t('reader.more')}
                 aria-expanded={Boolean(headerMenuAnchor)}
               >
-                <MoreHorizontal size={18} />
+                <MoreHorizontal size={18} strokeWidth={1.5} />
               </IconButton>
             </div>
             {/* Hidden OPML importer instance triggered from mobile overflow menu */}
@@ -317,10 +315,10 @@ export function SubscriptionsPage() {
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-        <div className="mx-auto w-full max-w-[900px] px-4 py-4 pb-28 lg:px-6 lg:pb-10">
+        <div className="mx-auto w-full max-w-[900px] px-4 py-6 pb-28 lg:px-6 lg:pb-12">
           {feeds.length === 0 ? (
             <EmptyState
-              icon={<Rss size={20} />}
+              icon={<Rss size={18} strokeWidth={1.5} />}
               title={t('subs.empty.title')}
               description={t('subs.empty.desc')}
               action={
@@ -358,7 +356,7 @@ export function SubscriptionsPage() {
                         }
                       }}
                       placeholder={t('subs.folder.name')}
-                      className="w-[156px]"
+                      className="w-[160px]"
                     />
                     <IconButton
                       size="sm"
@@ -366,7 +364,7 @@ export function SubscriptionsPage() {
                       onClick={() => void submitFolder()}
                       aria-label={t('common.confirm')}
                     >
-                      <Check size={14} />
+                      <Check size={16} strokeWidth={1.5} />
                     </IconButton>
                     <IconButton
                       size="sm"
@@ -376,7 +374,7 @@ export function SubscriptionsPage() {
                       }}
                       aria-label={t('common.cancel')}
                     >
-                      <X size={14} />
+                      <X size={16} strokeWidth={1.5} />
                     </IconButton>
                   </div>
                 ) : (
@@ -384,14 +382,14 @@ export function SubscriptionsPage() {
                     variant="outline"
                     size="sm"
                     onClick={() => setCreating(true)}
-                    leftIcon={<FolderPlus size={14} />}
+                    leftIcon={<FolderPlus size={16} strokeWidth={1.5} />}
                   >
                     {t('subs.folder.new')}
                   </Button>
                 )}
               </div>
 
-              <div className="mt-3 flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-2">
+              <div className="mt-4 flex items-center gap-2 rounded-md border border-line bg-surface px-4 py-2">
                 <Checkbox
                   id="select-all-feeds"
                   checked={allSelected}
@@ -403,14 +401,14 @@ export function SubscriptionsPage() {
                 <label htmlFor="select-all-feeds" className="cursor-pointer text-xs font-medium text-muted">
                   {t('subs.selectAll')}
                 </label>
-                <span className="ml-auto text-xs tabular-nums text-subtle">{filtered.length}</span>
+                <span className="ml-auto font-mono text-xs tabular-nums text-subtle">{filtered.length}</span>
               </div>
 
               {folders.map((folder) => {
                 const list = grouped.map.get(folder.id) ?? []
                 if (list.length === 0) return null
                 return (
-                  <section key={folder.id} className="mt-5">
+                  <section key={folder.id} className="mt-6">
                     <div className="mb-2 flex items-center gap-2">
                       {editingFolder?.id === folder.id ? (
                         <div className="flex items-center gap-1">
@@ -437,23 +435,25 @@ export function SubscriptionsPage() {
                             }}
                             aria-label={t('common.save')}
                           >
-                            <Check size={14} />
+                            <Check size={16} strokeWidth={1.5} />
                           </IconButton>
                         </div>
                       ) : (
                         <>
-                          <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-muted">
+                          <h2 className="text-xs font-medium text-muted">
                             {folder.name}
                           </h2>
-                          <span className="text-xs text-subtle">{t('subs.folderCount', { n: list.length })}</span>
-                          <div className="ml-auto flex items-center gap-0.5">
+                          <span className="text-xs tabular-nums text-subtle">
+                            {t('subs.folderCount', { n: list.length })}
+                          </span>
+                          <div className="ml-auto flex items-center gap-1">
                             <IconButton
                               size="sm"
                               onClick={() => setEditingFolder({ id: folder.id, name: folder.name })}
                               title={t('subs.folder.rename')}
                               aria-label={t('subs.folder.rename')}
                             >
-                              <Pencil size={12} />
+                              <Pencil size={14} strokeWidth={1.5} />
                             </IconButton>
                             <IconButton
                               size="sm"
@@ -469,28 +469,28 @@ export function SubscriptionsPage() {
                               title={t('subs.folder.delete')}
                               aria-label={t('subs.folder.delete')}
                             >
-                              <Trash2 size={12} />
+                              <Trash2 size={14} strokeWidth={1.5} />
                             </IconButton>
                           </div>
                         </>
                       )}
                     </div>
-                    <div className="space-y-1.5">{list.map(renderFeed)}</div>
+                    <div className="space-y-2">{list.map(renderFeed)}</div>
                   </section>
                 )
               })}
 
               {grouped.ungrouped.length > 0 && (
-                <section className="mt-5">
+                <section className="mt-6">
                   <div className="mb-2 flex items-center gap-2">
-                    <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-muted">
+                    <h2 className="text-xs font-medium text-muted">
                       {t('subs.folder.default')}
                     </h2>
-                    <span className="text-xs text-subtle">
+                    <span className="text-xs tabular-nums text-subtle">
                       {t('subs.folderCount', { n: grouped.ungrouped.length })}
                     </span>
                   </div>
-                  <div className="space-y-1.5">{grouped.ungrouped.map(renderFeed)}</div>
+                  <div className="space-y-2">{grouped.ungrouped.map(renderFeed)}</div>
                 </section>
               )}
 

@@ -84,16 +84,16 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
       ref={ref}
       size={size}
       value={value}
-      leading={<Search size={14} aria-hidden="true" />}
+      leading={<Search size={16} strokeWidth={1.5} aria-hidden="true" />}
       trailing={
         hasValue && onClear ? (
           <button
             type="button"
             onClick={onClear}
-            className="flex h-6 w-6 items-center justify-center rounded-full text-subtle transition-colors hover:bg-hover hover:text-fg"
+            className="flex h-6 w-6 items-center justify-center rounded-sm text-subtle transition-colors hover:bg-hover hover:text-fg"
             aria-label={clearLabel}
           >
-            <X size={14} />
+            <X size={14} strokeWidth={1.5} />
           </button>
         ) : undefined
       }

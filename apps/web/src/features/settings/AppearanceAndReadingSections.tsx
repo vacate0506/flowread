@@ -27,9 +27,9 @@ export function AppearanceSection() {
           value={settings.theme}
           onChange={(theme) => void saveSettings({ theme })}
           options={[
-            { value: 'light', label: t('settings.theme.light'), icon: <Sun size={14} /> },
-            { value: 'dark', label: t('settings.theme.dark'), icon: <Moon size={14} /> },
-            { value: 'system', label: t('settings.theme.system'), icon: <Monitor size={14} /> },
+            { value: 'light', label: t('settings.theme.light'), icon: <Sun size={14} strokeWidth={1.5} /> },
+            { value: 'dark', label: t('settings.theme.dark'), icon: <Moon size={14} strokeWidth={1.5} /> },
+            { value: 'system', label: t('settings.theme.system'), icon: <Monitor size={14} strokeWidth={1.5} /> },
           ]}
         />
       </SettingsRow>
@@ -45,10 +45,10 @@ export function AppearanceSection() {
           ]}
         />
       </SettingsRow>
-      <div className="py-3.5 sm:py-3">
+      <div className="py-3">
         <div className="flex items-center justify-between">
-          <span className="text-base font-medium text-fg">{t('settings.fontSize')}</span>
-          <span className="text-xs tabular-nums text-subtle">{settings.fontSize}px</span>
+          <span className="text-sm font-medium text-fg">{t('settings.fontSize')}</span>
+          <span className="font-mono text-xs tabular-nums text-subtle">{settings.fontSize}px</span>
         </div>
         <Slider
           aria-label={t('settings.fontSize')}
@@ -57,10 +57,10 @@ export function AppearanceSection() {
           step={1}
           value={settings.fontSize}
           onChange={(fontSize) => void saveSettings({ fontSize })}
-          className="mt-2.5"
+          className="mt-3"
         />
         <p
-          className="mt-2.5 rounded-md bg-hover px-3 py-2 text-muted"
+          className="mt-3 rounded-md bg-hover px-3 py-2 text-muted"
           style={{ fontSize: settings.fontSize, lineHeight: 1.7 }}
         >
           {t('settings.preview')}

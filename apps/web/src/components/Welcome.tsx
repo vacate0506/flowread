@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Cpu, Database, FolderInput, Globe2, Plus, Sparkles } from 'lucide-react'
+import { Cpu, Database, FolderInput, Globe2, Plus, TextQuote } from 'lucide-react'
 import { useAppStore } from '../lib/store'
 import { useT } from '../lib/useT'
 import { BrandMark, Button } from '../design-system'
@@ -33,19 +33,18 @@ export function Welcome() {
   }
 
   const features = [
-    { icon: <Sparkles size={14} />, title: t('welcome.features.ai'), desc: t('welcome.features.aiDesc') },
-    { icon: <Database size={14} />, title: t('welcome.features.offline'), desc: t('welcome.features.offlineDesc') },
-    { icon: <Globe2 size={14} />, title: t('welcome.features.cross'), desc: t('welcome.features.crossDesc') },
+    { icon: <TextQuote size={16} strokeWidth={1.5} />, title: t('welcome.features.ai'), desc: t('welcome.features.aiDesc') },
+    { icon: <Database size={16} strokeWidth={1.5} />, title: t('welcome.features.offline'), desc: t('welcome.features.offlineDesc') },
+    { icon: <Globe2 size={16} strokeWidth={1.5} />, title: t('welcome.features.cross'), desc: t('welcome.features.crossDesc') },
   ]
 
   return (
-    <div className="flex min-h-full flex-col items-center justify-center px-6 py-10 text-center">
-      <div className="relative mb-5">
-        <div className="absolute -inset-6 rounded-full bg-accent/10 blur-2xl" aria-hidden="true" />
-        <BrandMark size={52} />
+    <div className="flex min-h-full flex-col items-center justify-center px-6 py-12 text-center">
+      <div className="mb-6">
+        <BrandMark size={44} />
       </div>
-      <h2 className="text-balance text-lg font-semibold tracking-tight text-fg">{t('welcome.title')}</h2>
-      <p className="mt-2 max-w-[340px] text-sm leading-relaxed text-muted">{t('welcome.desc')}</p>
+      <h2 className="text-balance text-lg font-medium text-fg">{t('welcome.title')}</h2>
+      <p className="mt-2 max-w-[344px] text-pretty text-sm leading-relaxed text-muted">{t('welcome.desc')}</p>
 
       <div className="mt-6 flex w-full max-w-[320px] flex-col gap-2">
         <OpmlImportButton variant="primary" size="md" fullWidth />
@@ -54,7 +53,7 @@ export function Welcome() {
             variant="outline"
             size="md"
             loading={loadingSample}
-            leftIcon={<Cpu size={14} />}
+            leftIcon={<Cpu size={16} strokeWidth={1.5} />}
             onClick={() => void loadSample()}
             className="flex-1"
           >
@@ -63,7 +62,7 @@ export function Welcome() {
           <Button
             variant="outline"
             size="md"
-            leftIcon={<Plus size={14} />}
+            leftIcon={<Plus size={16} strokeWidth={1.5} />}
             onClick={() => setAddFeedOpen(true)}
             className="flex-1"
           >
@@ -72,10 +71,10 @@ export function Welcome() {
         </div>
       </div>
 
-      <div className="mt-9 w-full max-w-[340px] space-y-3 text-left">
+      <div className="mt-8 w-full max-w-[320px] space-y-4 text-left">
         {features.map((feature) => (
-          <div key={feature.title} className="flex items-start gap-2.5 rounded-md px-1 py-0.5">
-            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
+          <div key={feature.title} className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-muted">
               {feature.icon}
             </span>
             <div className="min-w-0">
@@ -86,8 +85,8 @@ export function Welcome() {
         ))}
       </div>
 
-      <p className="mt-8 flex items-center gap-1.5 text-xs text-subtle">
-        <FolderInput size={12} />
+      <p className="mt-8 flex items-center gap-2 font-mono text-xs text-subtle">
+        <FolderInput size={14} strokeWidth={1.5} />
         OPML · RSS 2.0 · Atom · JSON Feed
       </p>
     </div>

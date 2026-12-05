@@ -2,12 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import {
   ArrowUpRight,
   CheckCircle2,
-  Download,
   ExternalLink,
   FileDown,
   FileUp,
   HardDrive,
-  Info,
   RefreshCw,
   ShieldCheck,
   Star,
@@ -26,8 +24,7 @@ import {
   GITHUB_REPO_URL,
   type UpdateCheckResult,
 } from '../../lib/updater'
-import { Badge, Button, Checkbox, ProgressBar, SettingsSectionCard } from '../../design-system'
-import { FeedIcon } from '../../components/FeedIcon'
+import { Badge, BrandMark, Button, Checkbox, ProgressBar, SettingsSectionCard } from '../../design-system'
 import { OpmlImportButton } from '../../components/OpmlImportButton'
 
 export function DataSection({
@@ -89,7 +86,7 @@ export function DataSection({
   }
 
   return (
-    <SettingsSectionCard id="settings-data" title={t('settings.section.data')} icon={<Download size={14} />}>
+    <SettingsSectionCard id="settings-data" title={t('settings.section.data')}>
       <div className="py-3">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
@@ -173,8 +170,8 @@ export function DataSection({
       <div className="py-3">
         <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent">
-              <HardDrive size={16} />
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-hover text-muted">
+              <HardDrive size={16} strokeWidth={1.5} />
             </span>
             <div>
               <p className="text-sm font-medium text-fg">{t('storage.title')}</p>
@@ -240,14 +237,12 @@ export function AboutSection({ version, modalOpen }: { version: string; modalOpe
   }
 
   return (
-    <SettingsSectionCard id="settings-about" title={t('settings.section.about')} icon={<Info size={14} />}>
+    <SettingsSectionCard id="settings-about" title={t('settings.section.about')}>
       <div className="flex items-start gap-3 py-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft">
-          <FeedIcon feed={{ id: 'flowread', title: 'F', iconUrl: '/favicon.svg' }} size={22} />
-        </div>
+        <BrandMark size={36} />
         <div className="min-w-0 flex-1 text-xs leading-relaxed text-muted">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm font-semibold text-fg">FlowRead</p>
+            <p className="text-sm font-medium text-fg">FlowRead</p>
             <Badge tone="neutral">v{version}</Badge>
           </div>
           <p className="mt-1">{t('settings.about.desc')}</p>
@@ -276,7 +271,7 @@ export function AboutSection({ version, modalOpen }: { version: string; modalOpe
           variant="outline"
           size="sm"
           onClick={() => void platform.openExternal(GITHUB_REPO_URL)}
-          leftIcon={<Star size={14} className="text-accent" />}
+          leftIcon={<Star size={14} strokeWidth={1.5} className="text-muted" />}
           className="self-start sm:self-center"
         >
           {t('settings.about.starButton')}

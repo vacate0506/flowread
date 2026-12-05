@@ -50,20 +50,13 @@ export function FeedAvatar({ src, seed, letter, size = 18, className }: FeedAvat
 
 export function BrandMark({ size = 26 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <linearGradient id="flowread-brand" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ff7a1a" />
-          <stop offset="1" stopColor="#e85300" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="15" fill="url(#flowread-brand)" />
-      <g fill="none" stroke="#fff" strokeLinecap="round" strokeWidth="5">
-        <path d="M17 46a4 4 0 0 1 0-8" />
-        <path d="M17 35a15 15 0 0 1 15 15" />
-        <path d="M17 24a26 26 0 0 1 26 26" />
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="shrink-0">
+      <rect width="64" height="64" rx="14" fill="var(--accent)" />
+      <g fill="none" stroke="#ffffff" strokeLinecap="round" strokeWidth="5">
+        <path d="M18 35a14 14 0 0 1 14 14" />
+        <path d="M18 23a26 26 0 0 1 26 26" />
       </g>
-      <circle cx="18" cy="46" r="4" fill="#fff" />
+      <circle cx="19" cy="48" r="4" fill="#ffffff" />
     </svg>
   )
 }

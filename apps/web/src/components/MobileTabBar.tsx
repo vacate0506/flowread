@@ -24,7 +24,7 @@ export function MobileTabBar() {
       id: 'timeline',
       to: '/',
       label: t('mobile.tab.timeline'),
-      icon: <BookOpen size={20} />,
+      icon: <BookOpen size={18} strokeWidth={1.5} />,
       badge: unread,
       active: location.pathname === '/',
     },
@@ -32,14 +32,14 @@ export function MobileTabBar() {
       id: 'feeds',
       to: '/subscriptions',
       label: t('mobile.tab.feeds'),
-      icon: <Rss size={20} />,
+      icon: <Rss size={18} strokeWidth={1.5} />,
       active: location.pathname === '/subscriptions',
     },
     {
       id: 'starred',
       to: '/starred',
       label: t('mobile.tab.starred'),
-      icon: <Star size={20} />,
+      icon: <Star size={18} strokeWidth={1.5} />,
       badge: starred,
       active: location.pathname === '/starred',
     },
@@ -48,7 +48,7 @@ export function MobileTabBar() {
   const settingsItem: NavDestination = {
     id: 'settings',
     label: t('mobile.tab.settings'),
-    icon: <Settings size={20} />,
+    icon: <Settings size={18} strokeWidth={1.5} />,
     onClick: () => setSettingsOpen(true),
   }
 

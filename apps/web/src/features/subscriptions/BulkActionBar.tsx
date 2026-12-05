@@ -38,19 +38,19 @@ export function BulkActionBar({ selectedCount, folders, onClear, onMove, onReque
 
   return (
     <>
-      <div className="fixed bottom-20 left-1/2 z-[var(--z-nav)] flex max-w-[calc(100vw-20px)] -translate-x-1/2 items-center gap-1 rounded-full border border-line bg-elevated/96 px-3 py-1.5 shadow-lg backdrop-blur sm:bottom-6">
-        <span className="whitespace-nowrap px-1.5 text-xs font-semibold text-fg">
+      <div className="fixed bottom-20 left-1/2 z-[var(--z-nav)] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1 rounded-lg border border-line bg-elevated px-3 py-1.5 shadow-md sm:bottom-6">
+        <span className="whitespace-nowrap px-2 text-xs font-medium tabular-nums text-fg">
           {t('subs.selectedCount', { n: selectedCount })}
         </span>
-        <Button variant="ghost" size="sm" onClick={onClear} className="rounded-full text-subtle">
+        <Button variant="ghost" size="sm" onClick={onClear} className="text-subtle">
           {t('subs.clearSelection')}
         </Button>
         <Button
           variant="ghost"
           size="sm"
           onClick={(event) => setMoveAnchor(event.currentTarget.getBoundingClientRect())}
-          leftIcon={<FolderInput size={14} />}
-          className="rounded-full text-muted"
+          leftIcon={<FolderInput size={16} strokeWidth={1.5} />}
+          className="text-muted"
         >
           {t('subs.bulk.move')}
         </Button>
@@ -58,8 +58,8 @@ export function BulkActionBar({ selectedCount, folders, onClear, onMove, onReque
           variant="ghost"
           size="sm"
           onClick={onRequestDelete}
-          leftIcon={<Trash2 size={14} />}
-          className="rounded-full text-danger hover:bg-danger-soft"
+          leftIcon={<Trash2 size={16} strokeWidth={1.5} />}
+          className="text-danger hover:bg-danger-soft"
         >
           {t('subs.bulk.unsubscribe')}
         </Button>

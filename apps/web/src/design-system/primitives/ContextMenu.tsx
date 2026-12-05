@@ -112,7 +112,7 @@ export function ContextMenu({ open, x, y, sections, onClose }: ContextMenuProps)
       {sections.map((section, sectionIndex) => (
         <div key={section.label ?? sectionIndex} className={cn(sectionIndex > 0 && 'mt-1 border-t border-line pt-1')}>
           {section.label && (
-            <div className="px-2.5 pb-1 pt-1.5 text-2xs font-semibold uppercase tracking-[0.06em] text-subtle">
+            <div className="px-2 pb-1 pt-2 text-xs font-medium text-subtle">
               {section.label}
             </div>
           )}
@@ -127,7 +127,7 @@ export function ContextMenu({ open, x, y, sections, onClose }: ContextMenuProps)
                 item.onSelect()
               }}
               className={cn(
-                'flex min-h-[var(--control-height-md)] w-full items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-left text-sm',
+                'flex min-h-[var(--control-height-md)] w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm',
                 'transition-colors duration-[var(--duration-fast)]',
                 item.danger ? 'text-danger hover:bg-danger-soft' : 'text-fg hover:bg-hover',
                 item.disabled && 'cursor-not-allowed text-subtle opacity-50 hover:bg-transparent',
@@ -137,7 +137,7 @@ export function ContextMenu({ open, x, y, sections, onClose }: ContextMenuProps)
                 {item.icon}
               </span>
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
-              {item.checked && <Check size={14} className="shrink-0 text-accent" />}
+              {item.checked && <Check size={16} strokeWidth={1.5} className="shrink-0 text-accent" />}
             </button>
           ))}
         </div>

@@ -31,7 +31,7 @@ export function NavigationRail({
       className="app-safe-top hidden w-[var(--rail-width)] shrink-0 flex-col items-center border-r border-line bg-sidebar py-3 sm:flex lg:hidden"
     >
       <IconButton onClick={onOpenDrawer} size="lg" aria-label={openDrawerLabel} title={openDrawerLabel}>
-        <Menu size={20} />
+        <Menu size={18} strokeWidth={1.5} />
       </IconButton>
 
       <button
@@ -39,12 +39,12 @@ export function NavigationRail({
         onClick={onAddFeed}
         aria-label={addFeedLabel}
         title={addFeedLabel}
-        className="mt-3 flex h-11 w-11 items-center justify-center rounded-xl bg-accent text-accent-fg shadow-sm transition-transform hover:bg-accent-hover active:scale-95"
+        className="mt-3 flex h-10 w-10 items-center justify-center rounded-md bg-accent text-accent-fg shadow-xs transition-[background-color,transform] duration-[var(--duration-fast)] hover:bg-accent-hover active:scale-[0.98]"
       >
-        <Plus size={20} />
+        <Plus size={18} strokeWidth={1.5} />
       </button>
 
-      <div className="mt-5 flex w-full flex-1 flex-col items-center gap-2 px-1">
+      <div className="mt-6 flex w-full flex-1 flex-col items-center gap-2 px-1">
         {items.map((item) => (
           <RailItem key={item.id} item={item} />
         ))}
@@ -64,18 +64,18 @@ function RailItem({ item }: { item: NavDestination }) {
     <>
       <span
         className={cn(
-          'relative flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-[var(--duration-fast)]',
-          item.active ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-hover hover:text-fg',
+          'relative flex h-8 w-12 items-center justify-center rounded-md transition-colors duration-[var(--duration-fast)]',
+          item.active ? 'bg-active text-fg' : 'text-muted hover:bg-hover hover:text-fg',
         )}
       >
         {item.icon}
         {item.badge != null && item.badge > 0 && (
-          <span className="absolute -top-1 right-1 rounded-full bg-accent px-1.5 text-2xs font-semibold leading-[15px] text-accent-fg tabular-nums">
+          <span className="absolute -top-1 right-0.5 rounded-xs bg-accent px-1 text-2xs font-medium leading-[15px] text-accent-fg tabular-nums">
             {item.badge > 99 ? '99+' : item.badge}
           </span>
         )}
       </span>
-      <span className={cn('mt-1 max-w-full truncate text-xs font-medium', item.active ? 'text-accent' : 'text-muted')}>
+      <span className={cn('mt-1 max-w-full truncate text-xs font-medium', item.active ? 'text-fg' : 'text-muted')}>
         {item.label}
       </span>
     </>

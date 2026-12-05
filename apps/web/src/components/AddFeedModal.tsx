@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AlertCircle, Plus, Rss } from 'lucide-react'
+import { AlertCircle, Plus } from 'lucide-react'
 import { useAppStore } from '../lib/store'
 import { useT } from '../lib/useT'
 import { Button, Checkbox, Input, Modal, Select } from '../design-system'
@@ -63,12 +63,7 @@ export function AddFeedModal() {
       open={open}
       onClose={() => setOpen(false)}
       closeLabel={t('common.close')}
-      title={
-        <span className="flex items-center gap-2">
-          <Rss size={16} className="text-accent" />
-          {t('add.title')}
-        </span>
-      }
+      title={t('add.title')}
       subtitle={t('add.subtitle')}
       width="sm"
       footer={
@@ -80,7 +75,7 @@ export function AddFeedModal() {
             variant="primary"
             size="sm"
             loading={busy}
-            leftIcon={<Plus size={14} />}
+            leftIcon={<Plus size={16} strokeWidth={1.5} />}
             onClick={() => void submit()}
           >
             {busy ? t('add.submitting') : t('add.submit')}
@@ -146,16 +141,16 @@ export function AddFeedModal() {
           </div>
         )}
 
-        <div className="mt-5">
-          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-subtle">{t('add.samples')}</p>
-          <div className="grid grid-cols-2 gap-1.5">
+        <div className="mt-6">
+          <p className="mb-2 text-xs font-medium text-subtle">{t('add.samples')}</p>
+          <div className="grid grid-cols-2 gap-2">
             {SAMPLES.map((sample) => (
               <button
                 key={sample.url}
                 type="button"
                 disabled={busy}
                 onClick={() => void submit(sample.url)}
-                className="flex min-h-[var(--control-height-sm)] items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-left text-xs text-muted transition-colors hover:border-accent/40 hover:bg-accent-soft/50 hover:text-fg disabled:opacity-45"
+                className="flex min-h-[var(--control-height-sm)] items-center gap-2 rounded-md border border-line px-3 py-1.5 text-left text-xs text-muted transition-colors hover:border-line-strong hover:bg-hover hover:text-fg disabled:opacity-45"
               >
                 <span className="truncate">{t(sample.labelKey)}</span>
               </button>

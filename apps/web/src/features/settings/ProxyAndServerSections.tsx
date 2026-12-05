@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, Globe2, Server, XCircle } from 'lucide-react'
+import { CheckCircle2, XCircle } from 'lucide-react'
 import { useAppStore } from '../../lib/store'
 import { useT } from '../../lib/useT'
 import { useCapabilities } from '../../platform'
@@ -28,7 +28,7 @@ export function ProxySection() {
     settings.proxy.enabled && settings.proxy.url.trim().length > 0 && !normalizeProxyUrl(settings.proxy.url)
 
   return (
-    <SettingsSectionCard id="settings-proxy" title={t('settings.section.proxy')} icon={<Globe2 size={14} />}>
+    <SettingsSectionCard id="settings-proxy" title={t('settings.section.proxy')}>
       <Switch
         checked={settings.proxy.enabled}
         onChange={(enabled) => updateProxy({ enabled })}
@@ -108,7 +108,7 @@ export function ServerSection({ modalOpen }: { modalOpen: boolean }) {
   }
 
   return (
-    <SettingsSectionCard id="settings-server" title={t('settings.section.server')} icon={<Server size={14} />}>
+    <SettingsSectionCard id="settings-server" title={t('settings.section.server')}>
       <SettingsRow label={t('settings.server.url')} description={t('settings.server.hint')}>
         <div className="flex w-full items-center gap-1.5 sm:w-[320px]">
           <Input

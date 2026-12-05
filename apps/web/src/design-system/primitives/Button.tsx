@@ -22,9 +22,9 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 }
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'min-h-[var(--control-height-sm)] px-2.5 py-1 text-xs gap-1.5 rounded-md',
-  md: 'min-h-[var(--control-height-md)] px-3.5 py-1.5 text-sm gap-1.5 rounded-md',
-  lg: 'min-h-[var(--control-height-lg)] px-4 py-2 text-base gap-2 rounded-lg',
+  sm: 'min-h-[var(--control-height-sm)] px-3 py-1 text-xs gap-1.5 rounded-md',
+  md: 'min-h-[var(--control-height-md)] px-4 py-1.5 text-sm gap-2 rounded-md',
+  lg: 'min-h-[var(--control-height-lg)] px-5 py-2 text-base gap-2 rounded-md',
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(

@@ -28,27 +28,28 @@ export function ToastViewport({ toasts, onDismiss, closeLabel }: ToastViewportPr
             key={toast.id}
             role={toast.kind === 'error' ? 'alert' : 'status'}
             className={cn(
-              'pointer-events-auto flex max-w-md items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm shadow-md backdrop-blur animate-pop-in',
+              'pointer-events-auto flex max-w-md items-start gap-2 rounded-lg border px-4 py-2.5 text-sm shadow-md animate-pop-in',
               toast.kind === 'error'
                 ? 'border-danger/35 bg-elevated text-danger'
-                : 'border-line bg-elevated/95 text-fg',
+                : 'border-line bg-elevated text-fg',
             )}
           >
             <Icon
               size={16}
+              strokeWidth={1.5}
               className={cn(
                 'mt-0.5 shrink-0',
-                toast.kind === 'error' ? 'text-danger' : toast.kind === 'success' ? 'text-success' : 'text-accent',
+                toast.kind === 'error' ? 'text-danger' : toast.kind === 'success' ? 'text-success' : 'text-muted',
               )}
             />
             <span className="leading-relaxed">{toast.message}</span>
             <button
               type="button"
               onClick={() => onDismiss(toast.id)}
-              className="ml-1 mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-subtle transition-colors hover:bg-hover hover:text-fg"
+              className="ml-1 mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-sm text-subtle transition-colors hover:bg-hover hover:text-fg"
               aria-label={closeLabel}
             >
-              <X size={14} />
+              <X size={14} strokeWidth={1.5} />
             </button>
           </div>
         )

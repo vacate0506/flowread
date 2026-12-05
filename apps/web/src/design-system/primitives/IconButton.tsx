@@ -44,11 +44,15 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       data-active={active || undefined}
       aria-pressed={active ? true : undefined}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full',
+        'inline-flex shrink-0 items-center justify-center rounded-md',
         'transition-[background-color,color,transform] duration-[var(--duration-fast)] ease-[var(--ease-standard)]',
-        'active:not-disabled:scale-95 disabled:cursor-not-allowed disabled:opacity-45',
+        'active:not-disabled:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45',
         SIZE_CLASSES[size],
-        active ? 'bg-accent-soft text-accent' : TONE_CLASSES[tone],
+        active
+          ? tone === 'accent'
+            ? 'bg-accent-soft text-accent'
+            : 'bg-active text-fg'
+          : TONE_CLASSES[tone],
         bordered && 'border border-line bg-surface',
         className,
       )}

@@ -17,7 +17,6 @@ import { useCapabilities } from '../platform'
 import { cn } from '../lib/utils'
 import { filterArticles, unreadCount } from '../lib/selectors'
 import {
-  Badge,
   Button,
   IconButton,
   ResizeHandle,
@@ -175,8 +174,8 @@ export function TimelinePage() {
           hideList && 'lg:hidden',
         )}
       >
-        <header className="app-safe-top glass-panel z-[var(--z-header)] shrink-0 border-b border-line">
-          <div className="mx-auto flex h-[var(--header-height)] w-full max-w-[780px] items-center gap-1.5 px-2.5 lg:max-w-none lg:px-3">
+        <header className="app-safe-top z-[var(--z-header)] shrink-0 border-b border-line bg-bg">
+          <div className="mx-auto flex h-[var(--header-height)] w-full max-w-[780px] items-center gap-2 px-4 lg:max-w-none">
             {capabilities.collapsiblePanes && settings.sidebarHidden && (
               <IconButton
                 size="md"
@@ -185,7 +184,7 @@ export function TimelinePage() {
                 aria-label={t('layout.showSidebar')}
                 title={t('layout.showSidebar')}
               >
-                <PanelLeftOpen size={16} />
+                <PanelLeftOpen size={16} strokeWidth={1.5} />
               </IconButton>
             )}
             <IconButton
@@ -194,12 +193,14 @@ export function TimelinePage() {
               className="sm:hidden"
               aria-label={t('nav.openSidebar')}
             >
-              <Menu size={18} />
+              <Menu size={18} strokeWidth={1.5} />
             </IconButton>
             {feed && <FeedIcon feed={feed} size={18} />}
-            <h1 className="min-w-0 truncate text-md font-semibold tracking-tight text-fg">{title}</h1>
-            {unread > 0 && <Badge tone="accent">{unread}</Badge>}
-            <div className="ml-auto flex items-center gap-0.5">
+            <h1 className="min-w-0 truncate text-md font-medium text-fg">{title}</h1>
+            {unread > 0 && (
+              <span className="shrink-0 font-mono text-xs tabular-nums text-subtle">{unread}</span>
+            )}
+            <div className="ml-auto flex items-center gap-1">
               {capabilities.collapsiblePanes && selected && !settings.listHidden && (
                 <IconButton
                   size="md"
@@ -208,7 +209,7 @@ export function TimelinePage() {
                   aria-label={t('layout.hideList')}
                   title={t('layout.hideList')}
                 >
-                  <PanelLeftClose size={16} />
+                  <PanelLeftClose size={16} strokeWidth={1.5} />
                 </IconButton>
               )}
               <IconButton
@@ -221,7 +222,7 @@ export function TimelinePage() {
                 aria-label={t('list.search')}
                 title={t('list.search')}
               >
-                <Search size={16} />
+                <Search size={16} strokeWidth={1.5} />
               </IconButton>
               <IconButton
                 size="md"
@@ -230,7 +231,7 @@ export function TimelinePage() {
                 aria-label={t('list.refresh')}
                 title={t('list.refresh')}
               >
-                {refreshing.running ? <Spinner size={15} /> : <RefreshCw size={16} />}
+                {refreshing.running ? <Spinner size={16} /> : <RefreshCw size={16} strokeWidth={1.5} />}
               </IconButton>
               <IconButton
                 size="md"
@@ -239,7 +240,7 @@ export function TimelinePage() {
                 title={t('list.markAllRead')}
                 disabled={unread === 0}
               >
-                <CheckCheck size={16} />
+                <CheckCheck size={16} strokeWidth={1.5} />
               </IconButton>
               <IconButton
                 size="md"
@@ -248,12 +249,12 @@ export function TimelinePage() {
                 aria-label={settings.view === 'card' ? t('list.viewCompact') : t('list.viewCard')}
                 title={settings.view === 'card' ? t('list.viewCompact') : t('list.viewCard')}
               >
-                <List size={16} />
+                <List size={16} strokeWidth={1.5} />
               </IconButton>
             </div>
           </div>
 
-          <div className="mx-auto flex w-full max-w-[780px] items-center gap-2 px-2.5 pb-2 lg:max-w-none lg:px-3">
+          <div className="mx-auto flex w-full max-w-[780px] items-center gap-2 px-4 pb-3 lg:max-w-none">
             <SegmentedControl<'all' | 'unread'>
               size="sm"
               value={settings.unreadOnly ? 'unread' : 'all'}
@@ -263,16 +264,16 @@ export function TimelinePage() {
                 { value: 'unread', label: t('list.filter.unread') },
               ]}
             />
-            <span className="text-xs tabular-nums text-subtle">{filtered.length}</span>
+            <span className="font-mono text-xs tabular-nums text-subtle">{filtered.length}</span>
             {isStarred && (
-              <span className="ml-auto flex items-center gap-1 text-xs text-subtle">
-                <Star size={12} /> {filtered.length}
+              <span className="ml-auto flex items-center gap-1 font-mono text-xs tabular-nums text-subtle">
+                <Star size={14} strokeWidth={1.5} /> {filtered.length}
               </span>
             )}
           </div>
 
           {searchOpen && (
-            <div className="mx-auto w-full max-w-[780px] px-2.5 pb-2.5 lg:max-w-none lg:px-3">
+            <div className="mx-auto w-full max-w-[780px] px-4 pb-3 lg:max-w-none">
               <SearchInput
                 ref={searchRef}
                 value={query}
@@ -354,19 +355,41 @@ export function TimelinePage() {
 
 function ReaderPlaceholder() {
   const t = useT()
+  const capabilities = useCapabilities()
   const feeds = useAppStore((state) => state.feeds)
-  const setAddFeedOpen = useAppStore((state) => state.setAddFeedOpen)
+
+  const shortcuts = [
+    { keys: ['J', 'K'], label: t('reader.shortcut.move') },
+    { keys: ['S'], label: t('reader.star') },
+    { keys: ['M'], label: t('reader.markRead') },
+    { keys: ['/'], label: t('list.search') },
+  ]
+
   return (
     <div className="flex h-full flex-col items-center justify-center px-10 text-center">
-      <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-xl bg-accent-soft text-accent">
-        <Rss size={24} />
+      <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-md border border-line bg-surface text-muted">
+        <Rss size={18} strokeWidth={1.5} />
       </div>
-      <p className="text-md font-semibold text-fg">{t('reader.empty.title')}</p>
-      <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-muted">{t('reader.empty.desc')}</p>
-      {feeds.length === 0 && (
-        <Button variant="primary" size="md" onClick={() => setAddFeedOpen(true)} className="mt-5">
-          {t('welcome.add')}
-        </Button>
+      <p className="text-md font-medium text-fg">{t('reader.empty.title')}</p>
+      <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted">{t('reader.empty.desc')}</p>
+      {feeds.length > 0 && capabilities.keyboardShortcuts && (
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-subtle">
+          {shortcuts.map((item) => (
+            <span key={item.label} className="inline-flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1">
+                {item.keys.map((key) => (
+                  <kbd
+                    key={key}
+                    className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-xs border border-line bg-surface px-1.5 font-mono text-2xs text-muted shadow-xs"
+                  >
+                    {key}
+                  </kbd>
+                ))}
+              </span>
+              <span>{item.label}</span>
+            </span>
+          ))}
+        </div>
       )}
     </div>
   )

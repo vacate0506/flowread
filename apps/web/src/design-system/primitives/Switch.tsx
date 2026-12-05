@@ -17,8 +17,8 @@ export function Switch({ checked, onChange, label, description, disabled = false
       )}
     >
       <span className="min-w-0">
-        <span className="block text-base font-medium text-fg">{label}</span>
-        {description && <span className="mt-0.5 block text-xs leading-relaxed text-muted">{description}</span>}
+        <span className="block text-sm font-medium text-fg">{label}</span>
+        {description && <span className="mt-1 block text-xs leading-relaxed text-muted">{description}</span>}
       </span>
       <button
         type="button"

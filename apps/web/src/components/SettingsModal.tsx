@@ -89,13 +89,13 @@ export function SettingsModal() {
       {
         id: 'settings-appearance',
         label: t('settings.section.appearance'),
-        icon: <Palette size={16} />,
+        icon: <Palette size={16} strokeWidth={1.5} />,
         summary: `${themeSummary} · ${settings.fontSize}px`,
       },
       {
         id: 'settings-reading',
         label: t('settings.section.reading'),
-        icon: <BookOpen size={16} />,
+        icon: <BookOpen size={16} strokeWidth={1.5} />,
         summary:
           settings.refreshMinutes === 0
             ? t('settings.refresh.never')
@@ -104,13 +104,13 @@ export function SettingsModal() {
       {
         id: 'settings-ai',
         label: t('settings.section.ai'),
-        icon: <KeyRound size={16} />,
+        icon: <KeyRound size={16} strokeWidth={1.5} />,
         summary: settings.ai.model || settings.ai.provider,
       },
       {
         id: 'settings-proxy',
         label: t('settings.section.proxy'),
-        icon: <Globe2 size={16} />,
+        icon: <Globe2 size={16} strokeWidth={1.5} />,
         summary: settings.proxy.enabled ? settings.proxy.url || t('settings.proxy.enable') : t('common.none'),
       },
       ...(requiresServerConfig
@@ -118,7 +118,7 @@ export function SettingsModal() {
             {
               id: 'settings-server',
               label: t('settings.section.server'),
-              icon: <Server size={16} />,
+              icon: <Server size={16} strokeWidth={1.5} />,
               summary: settings.apiBase || 'Default',
             },
           ]
@@ -126,13 +126,13 @@ export function SettingsModal() {
       {
         id: 'settings-data',
         label: t('settings.section.data'),
-        icon: <Download size={16} />,
+        icon: <Download size={16} strokeWidth={1.5} />,
         summary: t('settings.data.storage', { articles: articles.length, feeds: feeds.length }),
       },
       {
         id: 'settings-about',
         label: t('settings.section.about'),
-        icon: <Info size={16} />,
+        icon: <Info size={16} strokeWidth={1.5} />,
         summary: `FlowRead v${VERSION}`,
       },
     ],
@@ -262,22 +262,22 @@ export function SettingsModal() {
               ) : (
                 <div className="space-y-4 pb-6">
                   <p className="px-1 text-xs leading-relaxed text-muted">{t('settings.subtitle')}</p>
-                  <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+                  <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
                     {categories.map((item) => (
                       <button
                         key={item.id}
                         type="button"
                         onClick={() => setMobileSection(item.id)}
-                        className="flex min-h-[58px] w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-active"
+                        className="flex min-h-[60px] w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-active"
                       >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-hover text-muted">
                           {item.icon}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-base font-medium text-fg">{item.label}</span>
+                          <span className="block text-sm font-medium text-fg">{item.label}</span>
                           <span className="mt-0.5 block truncate text-xs text-subtle">{item.summary}</span>
                         </span>
-                        <ChevronRight size={16} className="shrink-0 text-subtle" />
+                        <ChevronRight size={16} strokeWidth={1.5} className="shrink-0 text-subtle" />
                       </button>
                     ))}
                   </div>

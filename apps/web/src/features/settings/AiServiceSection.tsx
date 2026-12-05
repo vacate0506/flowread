@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, KeyRound, RefreshCw, ShieldCheck, XCircle } from 'lucide-react'
+import { CheckCircle2, RefreshCw, ShieldCheck, XCircle } from 'lucide-react'
 import { AI_PRESETS, type AiProvider } from '@flowread/shared'
 import { aiNeedsKey, useAppStore } from '../../lib/store'
 import { useT } from '../../lib/useT'
@@ -81,7 +81,7 @@ export function AiServiceSection({ modalOpen }: { modalOpen: boolean }) {
   }
 
   return (
-    <SettingsSectionCard id="settings-ai" title={t('settings.section.ai')} icon={<KeyRound size={14} />}>
+    <SettingsSectionCard id="settings-ai" title={t('settings.section.ai')}>
       <SettingsRow label={t('settings.ai.provider')}>
         <Select
           size="sm"

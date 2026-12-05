@@ -6,7 +6,7 @@ import { useAppStore, aiNeedsKey } from '../lib/store'
 import { useT } from '../lib/useT'
 import { usePlatform } from '../platform'
 import { hostnameOf, plainText, prepareArticleHtml, readingMinutes } from '../lib/utils'
-import { Badge, Button, IconButton, Spinner } from '../design-system'
+import { Button, IconButton, Spinner } from '../design-system'
 import { ArticleContent } from './ArticleContent'
 import { AiSummaryPanel, TranslationBar } from './AiSummaryPanel'
 import { ReaderHeader } from '../features/reader/ReaderHeader'
@@ -67,7 +67,7 @@ export function Reader({ article, feed, onBack, onPrev, onNext, onShowSidebar, o
     setExtractError(false)
     setShowSource(article.extractedHtml ? 'extract' : 'html')
     scrollRef.current?.scrollTo({ top: 0 })
-    if (progressBarRef.current) progressBarRef.current.style.width = '0%'
+    if (progressBarRef.current) progressBarRef.current.style.transform = 'scaleX(0)'
     setShowBackToTop(false)
   }, [article.id, article.extractedHtml, translateFlag])
 
@@ -130,7 +130,7 @@ export function Reader({ article, feed, onBack, onPrev, onNext, onShowSidebar, o
       const max = element.scrollHeight - element.clientHeight
       const ratio = max > 0 ? Math.min(1, element.scrollTop / max) : 0
       if (progressBarRef.current) {
-        progressBarRef.current.style.width = `${Math.round(ratio * 100)}%`
+        progressBarRef.current.style.transform = `scaleX(${ratio})`
       }
       const nextBackToTop = max > 160 && element.scrollTop > 220
       setShowBackToTop((current) => (current === nextBackToTop ? current : nextBackToTop))
@@ -150,8 +150,8 @@ export function Reader({ article, feed, onBack, onPrev, onNext, onShowSidebar, o
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[var(--z-nav)] h-[2px] bg-transparent">
         <div
           ref={progressBarRef}
-          className="h-full bg-accent/80 transition-[width] duration-[var(--duration-fast)]"
-          style={{ width: '0%' }}
+          className="h-full w-full origin-left bg-accent transition-transform duration-[var(--duration-fast)] ease-[var(--ease-standard)]"
+          style={{ transform: 'scaleX(0)' }}
         />
       </div>
 
@@ -183,8 +183,12 @@ export function Reader({ article, feed, onBack, onPrev, onNext, onShowSidebar, o
       <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto w-full max-w-[744px] px-4 pb-16 pt-6 sm:px-8 lg:px-10 lg:pb-24 lg:pt-10">
           {(extracting || extractError) && (
-            <div className="mb-4 flex items-center gap-2 rounded-md bg-hover px-3 py-2 text-xs text-muted">
-              {extracting ? <Spinner size={12} className="text-accent" /> : <FileText size={14} />}
+            <div className="mb-6 flex items-center gap-2 rounded-md border border-line bg-surface px-4 py-2 text-xs text-muted">
+              {extracting ? (
+                <Spinner size={14} className="text-accent" />
+              ) : (
+                <FileText size={16} strokeWidth={1.5} className="shrink-0 text-subtle" />
+              )}
               <span className="min-w-0 flex-1">
                 {extracting ? t('reader.fullText.loading') : t('reader.fullText.failed')}
               </span>
@@ -212,25 +216,30 @@ export function Reader({ article, feed, onBack, onPrev, onNext, onShowSidebar, o
             </div>
           )}
 
-          <h1 className="text-balance text-xl font-semibold tracking-[-0.015em] text-fg lg:text-2xl">
+          <h1 className="text-balance text-xl font-medium leading-[1.25] tracking-[-0.015em] text-fg lg:text-2xl">
             {article.title || t('reader.untitled')}
           </h1>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted">
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted">
             {article.author && <span>{article.author}</span>}
             {article.categories.slice(0, 3).map((category) => (
-              <Badge key={category} tone="neutral" size="sm">
+              <span
+                key={category}
+                className="inline-flex items-center rounded-xs border border-line bg-surface px-2 py-0.5 text-xs text-muted"
+              >
                 {category}
-              </Badge>
+              </span>
             ))}
-            <span className="ml-auto text-xs text-subtle">{t('reader.readingTime', { n: minutes })}</span>
+            <span className="ml-auto text-xs tabular-nums text-subtle">
+              {t('reader.readingTime', { n: minutes })}
+            </span>
           </div>
 
           {heroImage && (
             <img
               src={heroImage}
               alt=""
-              className="mt-5 max-h-[340px] w-full rounded-lg bg-hover object-cover"
+              className="mt-6 max-h-[340px] w-full rounded-lg bg-hover object-cover"
               loading="eager"
               onError={(event) => {
                 event.currentTarget.style.display = 'none'
@@ -262,16 +271,16 @@ export function Reader({ article, feed, onBack, onPrev, onNext, onShowSidebar, o
             translationMode={translate.mode}
           />
 
-          <footer className="mt-10 border-t border-line pt-5">
+          <footer className="mt-12 border-t border-line pt-6">
             <Button
               variant="outline"
               size="md"
               onClick={() => void platform.openExternal(article.link)}
-              leftIcon={<ExternalLink size={14} />}
+              leftIcon={<ExternalLink size={16} strokeWidth={1.5} />}
               className="w-full sm:w-auto"
             >
               <span>{t('reader.openOriginal')}</span>
-              <span className="max-w-[220px] truncate text-xs font-normal text-subtle">
+              <span className="max-w-[220px] truncate font-mono text-xs font-normal text-subtle">
                 {hostnameOf(article.link)}
               </span>
             </Button>
@@ -284,11 +293,11 @@ export function Reader({ article, feed, onBack, onPrev, onNext, onShowSidebar, o
           size="lg"
           bordered
           onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="absolute bottom-20 right-4 z-[var(--z-nav)] bg-elevated/95 shadow-md backdrop-blur lg:bottom-6 lg:right-6"
+          className="absolute bottom-20 right-4 z-[var(--z-nav)] bg-elevated shadow-md lg:bottom-6 lg:right-6"
           aria-label={t('reader.backToTop')}
           title={t('reader.backToTop')}
         >
-          <ArrowUp size={18} />
+          <ArrowUp size={16} strokeWidth={1.5} />
         </IconButton>
       )}
 

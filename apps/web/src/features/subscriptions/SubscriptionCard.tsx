@@ -49,8 +49,8 @@ export function SubscriptionCard({
         onContextMenu(feed.id, event.clientX, event.clientY)
       }}
       className={cn(
-        'group flex flex-wrap items-center gap-2.5 rounded-lg border bg-surface px-3 py-2.5 transition-colors sm:flex-nowrap sm:gap-3',
-        selected ? 'border-accent/45 bg-selected' : 'border-line hover:border-line-strong',
+        'group flex flex-wrap items-center gap-3 rounded-lg border bg-surface px-4 py-3 transition-colors sm:flex-nowrap',
+        selected ? 'border-line-strong bg-selected' : 'border-line hover:border-line-strong',
       )}
     >
       <Checkbox
@@ -59,7 +59,7 @@ export function SubscriptionCard({
         onClick={(event) => event.stopPropagation()}
         aria-label={t('subs.selectFeed', { name: feed.title })}
       />
-      <FeedIcon feed={feed} size={26} />
+      <FeedIcon feed={feed} size={24} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
           <Link
@@ -70,24 +70,26 @@ export function SubscriptionCard({
           </Link>
           {feed.lastError && (
             <span title={t('subs.feed.error', { msg: feed.lastError })} className="shrink-0 text-danger">
-              <AlertCircle size={14} />
+              <AlertCircle size={14} strokeWidth={1.5} />
             </span>
           )}
         </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-subtle">
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-subtle">
           <span className="max-w-[240px] truncate">{feed.siteUrl ?? feed.url}</span>
           <span aria-hidden="true">·</span>
-          <span>{t('subs.feed.count', { n: articleCount })}</span>
-          {unreadCount > 0 && <span className="text-accent">{t('subs.feed.unread', { n: unreadCount })}</span>}
+          <span className="tabular-nums">{t('subs.feed.count', { n: articleCount })}</span>
+          {unreadCount > 0 && (
+            <span className="font-medium tabular-nums text-fg">{t('subs.feed.unread', { n: unreadCount })}</span>
+          )}
           <span aria-hidden="true">·</span>
-          <span>
+          <span className="tabular-nums">
             {feed.lastFetchedAt
               ? t('subs.feed.updated', { time: formatRelativeTime(feed.lastFetchedAt, locale) })
               : t('subs.feed.never')}
           </span>
         </div>
       </div>
-      <div className="flex w-full items-center justify-end gap-1.5 border-t border-line/70 pt-2 sm:w-auto sm:border-0 sm:pt-0">
+      <div className="flex w-full items-center justify-end gap-2 border-t border-line pt-2 sm:w-auto sm:border-0 sm:pt-0">
         <IconButton
           size="sm"
           onClick={() => onRefresh(feed)}
@@ -95,13 +97,13 @@ export function SubscriptionCard({
           title={t('list.refresh')}
           aria-label={t('list.refresh')}
         >
-          {refreshing ? <Spinner size={12} /> : <RefreshCw size={14} />}
+          {refreshing ? <Spinner size={12} /> : <RefreshCw size={14} strokeWidth={1.5} />}
         </IconButton>
         <Select
           size="sm"
           value={feed.folderId ?? ''}
           onChange={(event) => onMove(feed.id, event.target.value || undefined)}
-          wrapperClassName="min-w-0 flex-1 sm:max-w-[120px] sm:flex-initial"
+          wrapperClassName="min-w-0 flex-1 sm:max-w-[128px] sm:flex-initial"
           title={t('subs.feed.move')}
           aria-label={t('subs.feed.move')}
         >
@@ -119,7 +121,7 @@ export function SubscriptionCard({
           title={t('subs.feed.delete')}
           aria-label={t('subs.feed.delete')}
         >
-          <Trash2 size={14} />
+          <Trash2 size={14} strokeWidth={1.5} />
         </IconButton>
       </div>
     </div>

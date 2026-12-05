@@ -20,15 +20,15 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
 }
 
 const SIZE_CLASSES: Record<BadgeSize, string> = {
-  xs: 'px-1.5 py-px text-2xs',
-  sm: 'px-2 py-0.5 text-xs',
+  xs: 'px-1.5 py-0.5 text-2xs rounded-xs',
+  sm: 'px-2 py-0.5 text-xs rounded-sm',
 }
 
 export function Badge({ children, tone = 'neutral', size = 'xs', className }: BadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full font-semibold tabular-nums',
+        'inline-flex shrink-0 items-center justify-center font-medium tabular-nums',
         TONE_CLASSES[tone],
         SIZE_CLASSES[size],
         className,

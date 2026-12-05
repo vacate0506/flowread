@@ -68,7 +68,7 @@ function Shell() {
 
   const unread = unreadCount(articles)
   useEffect(() => {
-    document.title = unread > 0 ? `(${unread}) FlowRead` : 'FlowRead · AI RSS 阅读器'
+    document.title = unread > 0 ? `(${unread}) FlowRead` : 'FlowRead'
   }, [unread])
 
   if (!ready) {

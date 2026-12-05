@@ -153,16 +153,26 @@ export function ResizeHandle({
       onDoubleClick={onDoubleClick}
       onKeyDown={onKeyDown}
       className={cn(
-        'group/resize absolute inset-y-0 -right-[3px] z-[var(--z-nav)] hidden w-[6px] cursor-col-resize touch-none select-none items-center justify-center focus-visible:outline-none lg:flex',
+        'group/resize absolute inset-y-0 -right-1 z-[var(--z-nav)] hidden w-2 cursor-col-resize touch-none select-none items-center justify-center focus-visible:outline-none lg:flex',
         className,
       )}
     >
       <span
+        aria-hidden="true"
         className={cn(
-          'h-full w-[2px] rounded-full transition-colors duration-[var(--duration-fast)]',
+          'h-full w-[2px] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)]',
           dragging
             ? 'bg-accent'
-            : 'bg-transparent group-hover/resize:bg-accent/65 group-focus-visible/resize:bg-accent',
+            : 'bg-transparent group-hover/resize:bg-[var(--resize-handle-hover)] group-focus-visible/resize:bg-accent',
+        )}
+      />
+      <span
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute h-8 w-[3px] rounded-xs transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)]',
+          dragging
+            ? 'bg-accent'
+            : 'bg-[var(--resize-handle)] group-hover/resize:bg-[var(--resize-handle-hover)] group-focus-visible/resize:bg-accent',
         )}
       />
     </div>

@@ -93,7 +93,7 @@ export function OpmlImportButton({
         size={size}
         fullWidth={fullWidth}
         loading={busy}
-        leftIcon={<FolderInput size={14} />}
+        leftIcon={<FolderInput size={16} strokeWidth={1.5} />}
         onClick={() => inputRef.current?.click()}
         className={className}
       >

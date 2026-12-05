@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ExternalLink, Sparkles, Volume2, VolumeX, X } from 'lucide-react'
+import { ExternalLink, TextQuote, Volume2, VolumeX, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import type { Article, Feed } from '../types'
@@ -53,19 +53,19 @@ export function ArticleSummaryCard({ article, feed, anchor, onClose }: ArticleSu
 
   return (
     <FloatingPanel open x={anchor.left - 36} y={anchor.bottom + 8} width={396} onClose={onClose}>
-      <header className="flex items-center gap-2 border-b border-line px-3.5 py-2.5">
-        {feed && <FeedIcon feed={feed} size={18} />}
+      <header className="flex items-center gap-2 border-b border-line px-4 py-3">
+        {feed && <FeedIcon feed={feed} size={16} />}
         <span className="min-w-0 flex-1 truncate text-xs font-medium text-muted">{feed?.title ?? ''}</span>
         <IconButton size="sm" onClick={onClose} aria-label={t('common.close')}>
-          <X size={14} />
+          <X size={16} strokeWidth={1.5} />
         </IconButton>
       </header>
 
-      <div className="max-h-[62vh] overflow-y-auto px-4 pb-3 pt-3" aria-live="polite">
-        <h3 className="line-clamp-2 text-md font-semibold leading-snug tracking-tight text-fg">{article.title}</h3>
+      <div className="max-h-[62vh] overflow-y-auto px-4 py-4" aria-live="polite">
+        <h3 className="line-clamp-2 text-md font-medium leading-snug text-fg">{article.title}</h3>
 
-        <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-accent">
-          <Sparkles size={12} />
+        <div className="mt-3 flex items-center gap-1.5 text-xs font-medium text-muted">
+          <TextQuote size={14} strokeWidth={1.5} className="text-subtle" />
           {running ? t('summary.generating') : t('reader.ai')}
         </div>
 
@@ -118,12 +118,12 @@ export function ArticleSummaryCard({ article, feed, anchor, onClose }: ArticleSu
         {text && <p className="mt-2 text-xs text-subtle">{t('summary.note')}</p>}
       </div>
 
-      <footer className="flex items-center gap-1.5 border-t border-line px-3 py-2">
+      <footer className="flex items-center gap-2 border-t border-line px-4 py-3">
         <Button
           variant="ghost"
           size="sm"
           onClick={() => toggleSpeech(article)}
-          leftIcon={speaking ? <VolumeX size={14} /> : <Volume2 size={14} />}
+          leftIcon={speaking ? <VolumeX size={16} strokeWidth={1.5} /> : <Volume2 size={16} strokeWidth={1.5} />}
           className={cn(speaking && 'text-accent')}
         >
           {speaking ? t('actions.stopListening') : t('actions.listen')}
@@ -132,7 +132,7 @@ export function ArticleSummaryCard({ article, feed, anchor, onClose }: ArticleSu
           variant="primary"
           size="sm"
           onClick={openArticle}
-          rightIcon={<ExternalLink size={12} />}
+          rightIcon={<ExternalLink size={14} strokeWidth={1.5} />}
           className="ml-auto"
         >
           {t('summary.openArticle')}

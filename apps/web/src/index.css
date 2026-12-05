@@ -95,12 +95,7 @@
   }
 
   .glass-panel {
-    background: var(--glass-bg);
-    backdrop-filter: var(--glass-blur);
-  }
-
-  .accent-gradient {
-    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 62%);
+    background: var(--bg);
   }
 
   .shimmer {
