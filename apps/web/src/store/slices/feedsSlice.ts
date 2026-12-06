@@ -108,9 +108,14 @@ export const createFeedsSlice: StoreSlice<FeedsSlice> = (set, get) => ({
 
       const skipped: { title: string; url: string; error: string }[] = []
       const imported: { feed: Feed; articles: Article[] }[] = []
+      const signal = options?.signal
+      const total = candidates.length
+      let done = 0
+      set({ opmlImport: { running: true, done: 0, total } })
 
       if (options?.allowUnverified) {
         for (const candidate of candidates) {
+          if (signal?.aborted) break
           imported.push({
             feed: {
               id: candidate.id,
@@ -125,29 +130,49 @@ export const createFeedsSlice: StoreSlice<FeedsSlice> = (set, get) => ({
             },
             articles: [],
           })
+          done += 1
         }
+        set({ opmlImport: { running: true, done, total } })
       } else {
         await runPool(candidates, 4, async (candidate) => {
+          if (signal?.aborted) return
           try {
             const proxy = proxyForFeed(settings, { useProxy: false })
             const result = await api.fetchFeed(candidate.url, settings.apiBase, {
               autoDiscover: false,
               ...(proxy ? { proxy } : {}),
+              ...(signal ? { signal } : {}),
             })
-            if (!result.feed) throw new Error(result.error ?? '无法解析订阅源')
+            if (signal?.aborted) return
+            if (!result.feed) throw new Error(result.error ?? t('add.fail'))
             const feed = feedFromParsed(result.feed, candidate.folderId, result.etag, result.lastModified)
             feed.id = candidate.id
             feed.sortIndex = candidate.sortIndex
             feed.title = result.feed.title || candidate.title
             imported.push({ feed, articles: mapItems(feed.id, result.feed.items) })
           } catch (error) {
+            if (signal?.aborted || (error instanceof Error && error.name === 'AbortError')) return
             skipped.push({
               title: candidate.title,
               url: candidate.url,
               error: error instanceof Error ? error.message : String(error),
             })
+          } finally {
+            if (!signal?.aborted) {
+              done += 1
+              set({ opmlImport: { running: true, done, total } })
+            }
           }
         })
+      }
+
+      if (signal?.aborted) {
+        return {
+          feeds: 0,
+          articles: 0,
+          skipped: [],
+          aborted: true,
+        }
       }
 
       const usedFolderIds = new Set(imported.map(({ feed }) => feed.folderId).filter(Boolean))
@@ -181,6 +206,7 @@ export const createFeedsSlice: StoreSlice<FeedsSlice> = (set, get) => ({
       }
     } finally {
       importInProgress = false
+      set({ opmlImport: { running: false, done: 0, total: 0 } })
     }
   },
 
@@ -199,11 +225,11 @@ export const createFeedsSlice: StoreSlice<FeedsSlice> = (set, get) => ({
     get().toast(t('toast.exported'), 'success')
   },
 
-  loadSampleFeeds: async () => {
+  loadSampleFeeds: async (options) => {
     const response = await fetch('/sample-subscriptions.opml')
     if (!response.ok) throw new Error('sample not found')
     const text = await response.text()
-    return get().importOpml(text)
+    return get().importOpml(text, options)
   },
 
   refreshAll: async () => {
@@ -254,8 +280,18 @@ export const createFeedsSlice: StoreSlice<FeedsSlice> = (set, get) => ({
       }
     })
 
-    if (failed > 0) get().toast(t('toast.refreshFailed', { n: failed }), 'error')
-    if (newArticles === 0 && failed === 0) get().toast(t('toast.noNew'))
+    if (newArticles > 0 && failed > 0) {
+      get().toast(
+        `${t('toast.refreshed', { n: newArticles })} · ${t('toast.refreshFailed', { n: failed })}`,
+        'info',
+      )
+    } else if (newArticles > 0) {
+      get().toast(t('toast.refreshed', { n: newArticles }), 'success')
+    } else if (failed > 0) {
+      get().toast(t('toast.refreshFailed', { n: failed }), 'error')
+    } else {
+      get().toast(t('toast.noNew'))
+    }
   },
 
   refreshFeed: async (feedId) => {
@@ -294,11 +330,6 @@ export const createFeedsSlice: StoreSlice<FeedsSlice> = (set, get) => ({
     set((state) => ({
       feeds: state.feeds.filter((feed) => feed.id !== feedId),
       articles: state.articles.filter((article) => article.feedId !== feedId),
-      selectedArticleId: state.selectedArticleId
-        ? state.articles.find((article) => article.id === state.selectedArticleId)?.feedId === feedId
-          ? null
-          : state.selectedArticleId
-        : null,
     }))
     if (!options?.silent) get().toast(t('toast.feedDeleted'))
   },
@@ -339,18 +370,6 @@ export const createFeedsSlice: StoreSlice<FeedsSlice> = (set, get) => ({
     set((state) => ({
       feeds: state.feeds.map((feed) => (feed.id === feedId ? { ...feed, folderId } : feed)),
     }))
-  },
-
-  renameFeed: async (feedId, title) => {
-    const trimmed = title.trim()
-    if (!trimmed) return
-    await (await getRepository()).updateFeed(feedId, { title: trimmed, titleLocked: true })
-    set((state) => ({
-      feeds: state.feeds.map((feed) =>
-        feed.id === feedId ? { ...feed, title: trimmed, titleLocked: true } : feed,
-      ),
-    }))
-    get().toast(t('toast.feedRenamed'), 'success')
   },
 
   editFeed: async (feedId, patch) => {

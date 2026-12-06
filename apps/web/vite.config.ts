@@ -24,6 +24,20 @@ export default defineConfig({
     outDir: 'dist',
     target: 'es2022',
     sourcemap: false,
-    chunkSizeWarningLimit: 1200,
+    chunkSizeWarningLimit: 500,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('dompurify')) return 'vendor-sanitize'
+            if (id.includes('lucide-react')) return 'vendor-icons'
+            if (id.includes('react-router') || id.includes('react-dom') || id.includes('/react/')) {
+              return 'vendor-react'
+            }
+          }
+          return undefined
+        },
+      },
+    },
   },
 })

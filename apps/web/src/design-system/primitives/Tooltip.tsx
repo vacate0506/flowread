@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useCapabilities } from '../../platform'
 
@@ -11,20 +11,47 @@ export interface TruncatedTooltipProps {
 /**
  * Renders text that reveals a floating tooltip on pointer hover when enabled by
  * platform capabilities (disabled automatically on Android / coarse touch devices).
+ * Implements WCAG 1.4.13: hoverable, dismissible via Escape, and wired with aria-describedby.
  */
 export function TruncatedTooltip({ text, className, onlyWhenTruncated = true }: TruncatedTooltipProps) {
   const { hoverTooltips } = useCapabilities()
   const ref = useRef<HTMLSpanElement>(null)
-  const timer = useRef<number | undefined>(undefined)
+  const showTimer = useRef<number | undefined>(undefined)
+  const hideTimer = useRef<number | undefined>(undefined)
+  const tooltipId = useId()
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState({ left: 8, top: 0 })
 
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  useEffect(
+    () => () => {
+      window.clearTimeout(showTimer.current)
+      window.clearTimeout(hideTimer.current)
+    },
+    [],
+  )
+
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        window.clearTimeout(showTimer.current)
+        window.clearTimeout(hideTimer.current)
+        setOpen(false)
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [open])
+
+  const cancelHide = (): void => {
+    window.clearTimeout(hideTimer.current)
+  }
 
   const show = (): void => {
     if (!hoverTooltips) return
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => {
+    cancelHide()
+    window.clearTimeout(showTimer.current)
+    showTimer.current = window.setTimeout(() => {
       const element = ref.current
       if (!element) return
       if (onlyWhenTruncated && element.scrollWidth <= element.clientWidth + 1) return
@@ -37,8 +64,17 @@ export function TruncatedTooltip({ text, className, onlyWhenTruncated = true }: 
     }, 350)
   }
 
-  const hide = (): void => {
-    window.clearTimeout(timer.current)
+  const scheduleHide = (): void => {
+    window.clearTimeout(showTimer.current)
+    window.clearTimeout(hideTimer.current)
+    hideTimer.current = window.setTimeout(() => {
+      setOpen(false)
+    }, 120)
+  }
+
+  const hideImmediately = (): void => {
+    window.clearTimeout(showTimer.current)
+    window.clearTimeout(hideTimer.current)
     setOpen(false)
   }
 
@@ -47,10 +83,11 @@ export function TruncatedTooltip({ text, className, onlyWhenTruncated = true }: 
       <span
         ref={ref}
         className={className}
+        aria-describedby={hoverTooltips && open ? tooltipId : undefined}
         onMouseEnter={show}
-        onMouseLeave={hide}
+        onMouseLeave={scheduleHide}
         onFocus={show}
-        onBlur={hide}
+        onBlur={hideImmediately}
       >
         {text}
       </span>
@@ -58,8 +95,11 @@ export function TruncatedTooltip({ text, className, onlyWhenTruncated = true }: 
         open &&
         createPortal(
           <div
+            id={tooltipId}
             role="tooltip"
-            className="pointer-events-none fixed z-[var(--z-tooltip)] max-w-[320px] rounded-md border border-line bg-elevated px-2.5 py-1.5 text-xs font-normal leading-snug text-fg shadow-md"
+            onMouseEnter={cancelHide}
+            onMouseLeave={scheduleHide}
+            className="fixed z-[var(--z-tooltip)] max-w-[320px] rounded-md border border-line bg-elevated px-2.5 py-1.5 text-xs font-normal leading-snug text-fg shadow-md"
             style={{ left: position.left, top: position.top }}
           >
             {text}

@@ -1,16 +1,34 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ArrowUp, ExternalLink, FileText } from 'lucide-react'
 import type { Article, Feed } from '../types'
 import { useAppStore, aiNeedsKey } from '../lib/store'
 import { useT } from '../lib/useT'
 import { usePlatform } from '../platform'
-import { hostnameOf, plainText, prepareArticleHtml, readingMinutes } from '../lib/utils'
-import { Button, IconButton, Spinner } from '../design-system'
+import { cn, hostnameOf, prepareArticleHtml, readingMinutes } from '../lib/utils'
+import { toggleSpeech, useSpeechState } from '../lib/speech'
+import { Button, IconButton, Spinner, useLayoutMode } from '../design-system'
 import { ArticleContent } from './ArticleContent'
 import { AiSummaryPanel, TranslationBar } from './AiSummaryPanel'
 import { ReaderHeader } from '../features/reader/ReaderHeader'
 import { ReaderMobileBar } from '../features/reader/ReaderMobileBar'
+
+const MAX_SCROLL_MEMORY = 100
+const scrollMemory = new Map<string, number>()
+
+function rememberScroll(articleId: string, top: number): void {
+  if (scrollMemory.has(articleId)) scrollMemory.delete(articleId)
+  scrollMemory.set(articleId, top)
+  if (scrollMemory.size > MAX_SCROLL_MEMORY) {
+    const oldest = scrollMemory.keys().next().value
+    if (oldest !== undefined) scrollMemory.delete(oldest)
+  }
+}
+
+export interface ReaderActionsHandle {
+  toggleAi: () => void
+  triggerTranslate: () => void
+}
 
 interface ReaderProps {
   article: Article
@@ -19,57 +37,154 @@ interface ReaderProps {
   onPrev?: () => void
   onNext?: () => void
   onShowSidebar?: () => void
-  onShowList?: () => void
+  listHidden?: boolean
+  onToggleList?: () => void
+  actionsRef?: MutableRefObject<ReaderActionsHandle | null>
 }
 
-export function Reader({ article, feed, onBack, onPrev, onNext, onShowSidebar, onShowList }: ReaderProps) {
+export function Reader({
+  article,
+  feed,
+  onBack,
+  onPrev,
+  onNext,
+  onShowSidebar,
+  listHidden = false,
+  onToggleList,
+  actionsRef,
+}: ReaderProps) {
   const t = useT()
   const platform = usePlatform()
+  const layoutMode = useLayoutMode()
+  const speech = useSpeechState()
   const [searchParams] = useSearchParams()
   const translateFlag = searchParams.get('translate') === '1'
   const locale = useAppStore((state) => state.settings.locale)
   const settings = useAppStore((state) => state.settings)
+  const ai = useAppStore((state) => state.ai)
   const translate = useAppStore((state) => state.translate)
   const markRead = useAppStore((state) => state.markRead)
   const toggleStar = useAppStore((state) => state.toggleStar)
   const ensureFullText = useAppStore((state) => state.ensureFullText)
+  const summarize = useAppStore((state) => state.summarize)
   const translateArticle = useAppStore((state) => state.translateArticle)
   const clearTranslation = useAppStore((state) => state.clearTranslation)
+  const setSettingsOpen = useAppStore((state) => state.setSettingsOpen)
   const toast = useAppStore((state) => state.toast)
 
-  const [aiOpen, setAiOpen] = useState(Boolean(article.aiSummary))
+  const [aiOpen, setAiOpen] = useState(false)
   const [translateOpen, setTranslateOpen] = useState(translateFlag)
+  const [selectedTranslateLang, setSelectedTranslateLang] = useState<string>(() =>
+    translate.articleId === article.id ? translate.targetLanguage : settings.targetLanguage,
+  )
   const [extracting, setExtracting] = useState(false)
   const [extractError, setExtractError] = useState(false)
   const [showBackToTop, setShowBackToTop] = useState(false)
-  const [showSource, setShowSource] = useState<'html' | 'extract'>('html')
+  const [showSource, setShowSource] = useState<'html' | 'extract'>(() =>
+    article.extractedHtml ? 'extract' : 'html',
+  )
 
   const scrollRef = useRef<HTMLDivElement>(null)
   const progressBarRef = useRef<HTMLDivElement>(null)
   const rafRef = useRef<number | null>(null)
+  const articleIdRef = useRef(article.id)
+  articleIdRef.current = article.id
   const attempted = useRef<Set<string>>(new Set())
-  const loadRef = useRef<() => Promise<void>>(async () => {})
+  const loadRef = useRef<(force?: boolean) => Promise<void>>(async () => {})
 
-  const language = translate.targetLanguage
+  const language = selectedTranslateLang
   const translation = article.translations?.[language]
   const html = showSource === 'extract' && article.extractedHtml ? article.extractedHtml : article.contentHtml
-  const text = useMemo(() => plainText(html), [html])
-  const minutes = useMemo(() => readingMinutes(text), [text])
-  const translatable = useMemo(() => prepareArticleHtml(html).blocks.length > 0, [html])
+  const prepared = useMemo(() => prepareArticleHtml(html), [html])
+  const minutes = useMemo(() => readingMinutes(prepared.plainText), [prepared.plainText])
+  const translatable = prepared.blocks.length > 0
+  const hasCachedSummary = Boolean(
+    article.aiSummary || (article.aiSummaries && Object.keys(article.aiSummaries).length > 0),
+  )
   const heroImage =
     article.imageUrl && !html.includes(article.imageUrl) && article.imageUrl !== feed?.iconUrl
       ? article.imageUrl
       : undefined
 
+  const mergedTranslationBlocks = useMemo(() => {
+    const saved = translation?.blocks
+    const streaming =
+      translate.articleId === article.id && translate.targetLanguage === language
+        ? translate.streamingBlocks
+        : undefined
+    if (!saved && !streaming) return undefined
+    if (!streaming) return saved
+    if (!saved) return streaming
+    return { ...saved, ...streaming }
+  }, [
+    article.id,
+    language,
+    translate.articleId,
+    translate.streamingBlocks,
+    translate.targetLanguage,
+    translation?.blocks,
+  ])
+
+  const hasAnyTranslation = Object.keys(mergedTranslationBlocks ?? {}).length > 0
+  const translating = translate.articleId === article.id && translate.status === 'running'
+  const speaking =
+    speech.articleId === article.id && (speech.status === 'playing' || speech.status === 'paused')
+  const ttsBarVisible = speech.status === 'playing' || speech.status === 'paused'
+
+  const isDesktop = layoutMode === 'expanded' || layoutMode === 'wide'
+  const listVisibleAlongside = isDesktop && !(settings.listHidden && platform.capabilities.collapsiblePanes)
+  const HeadlineTag = listVisibleAlongside ? 'h2' : 'h1'
+
+  // Reset reader state ONLY when switching to a different article, and remember/restore scroll position.
   useEffect(() => {
-    setAiOpen(Boolean(article.aiSummary))
+    const currentId = article.id
+    setAiOpen(false)
     setTranslateOpen(translateFlag)
+    setSelectedTranslateLang(
+      translate.articleId === currentId ? translate.targetLanguage : settings.targetLanguage,
+    )
     setExtractError(false)
     setShowSource(article.extractedHtml ? 'extract' : 'html')
-    scrollRef.current?.scrollTo({ top: 0 })
-    if (progressBarRef.current) progressBarRef.current.style.transform = 'scaleX(0)'
-    setShowBackToTop(false)
-  }, [article.id, article.extractedHtml, translateFlag])
+
+    const savedTop = scrollMemory.get(currentId) ?? 0
+    const restoreScroll = (): void => {
+      const element = scrollRef.current
+      if (!element) return
+      element.scrollTop = savedTop
+      const max = element.scrollHeight - element.clientHeight
+      const ratio = max > 0 ? Math.min(1, savedTop / max) : 0
+      if (progressBarRef.current) progressBarRef.current.style.transform = `scaleX(${ratio})`
+      setShowBackToTop(max > 160 && savedTop > 220)
+    }
+    restoreScroll()
+    const restoreRaf = requestAnimationFrame(restoreScroll)
+
+    return () => {
+      cancelAnimationFrame(restoreRaf)
+      if (scrollRef.current) {
+        rememberScroll(currentId, scrollRef.current.scrollTop)
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [article.id])
+
+  useEffect(() => {
+    if (translate.articleId === article.id) {
+      setSelectedTranslateLang(translate.targetLanguage)
+    }
+  }, [article.id, translate.articleId, translate.targetLanguage])
+
+  // Switch to extracted HTML when it arrives without resetting scroll or AI panel state.
+  useEffect(() => {
+    if (article.extractedHtml) {
+      setShowSource('extract')
+      setExtractError(false)
+    }
+  }, [article.extractedHtml])
+
+  useEffect(() => {
+    if (translateFlag) setTranslateOpen(true)
+  }, [translateFlag])
 
   useEffect(() => {
     return () => {
@@ -88,20 +203,71 @@ export function Reader({ article, feed, onBack, onPrev, onNext, onShowSidebar, o
     })
   }, [platform, onBack])
 
+  const handleToggleAi = useCallback((): void => {
+    setAiOpen((current) => {
+      const next = !current
+      if (next && !hasCachedSummary) {
+        const aiConfigured = Boolean(
+          settings.ai.baseUrl.trim() && settings.ai.model.trim() && !aiNeedsKey(settings.ai),
+        )
+        const alreadyRunning = ai.articleId === article.id && ai.status === 'running'
+        if (aiConfigured && !alreadyRunning) {
+          void summarize(article.id, 'key-points')
+        }
+      }
+      return next
+    })
+  }, [ai.articleId, ai.status, article.id, hasCachedSummary, settings.ai, summarize])
+
   useEffect(() => {
     if (!translateFlag) return
-    if (article.translations?.[translate.targetLanguage]) return
+    if (article.translations?.[language]) return
     if (!settings.ai.baseUrl.trim() || !settings.ai.model.trim() || aiNeedsKey(settings.ai)) return
-    void translateArticle(article.id, translate.targetLanguage, translate.mode)
+    void translateArticle(article.id, language, translate.mode)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [article.id, translateFlag])
 
-  loadRef.current = async () => {
+  useEffect(() => {
+    if (!actionsRef) return
+    actionsRef.current = {
+      toggleAi: handleToggleAi,
+      triggerTranslate: () => {
+        setTranslateOpen(true)
+        const aiConfigured = Boolean(
+          settings.ai.baseUrl.trim() && settings.ai.model.trim() && !aiNeedsKey(settings.ai),
+        )
+        if (!aiConfigured) {
+          setSettingsOpen(true, 'settings-ai')
+          return
+        }
+        if (translatable && !hasAnyTranslation && !translating) {
+          void translateArticle(article.id, language, translate.mode)
+        }
+      },
+    }
+    return () => {
+      actionsRef.current = null
+    }
+  }, [
+    actionsRef,
+    article.id,
+    handleToggleAi,
+    hasAnyTranslation,
+    language,
+    setSettingsOpen,
+    settings.ai,
+    translatable,
+    translate.mode,
+    translateArticle,
+    translating,
+  ])
+
+  loadRef.current = async (force = false) => {
     if (extracting) return
     setExtracting(true)
     setExtractError(false)
     try {
-      const result = await ensureFullText(article.id)
+      const result = await ensureFullText(article.id, force ? { force: true } : undefined)
       if (result === article.contentHtml) setExtractError(true)
       else setShowSource('extract')
     } catch {
@@ -114,11 +280,10 @@ export function Reader({ article, feed, onBack, onPrev, onNext, onShowSidebar, o
   useEffect(() => {
     if (article.extractedHtml || !settings.autoExtract) return
     if (attempted.current.has(article.id)) return
-    const plain = plainText(article.contentHtml)
-    if (plain.length >= 700 || !article.link) return
+    if (prepared.plainText.length >= 700 || !article.link) return
     attempted.current.add(article.id)
-    void loadRef.current()
-  }, [article.id, article.contentHtml, article.extractedHtml, article.link, settings.autoExtract])
+    void loadRef.current(false)
+  }, [article.id, article.extractedHtml, article.link, prepared.plainText.length, settings.autoExtract])
 
   // Update reading progress bar directly via rAF to prevent React re-renders during scroll.
   const onScroll = (): void => {
@@ -127,6 +292,7 @@ export function Reader({ article, feed, onBack, onPrev, onNext, onShowSidebar, o
       rafRef.current = null
       const element = scrollRef.current
       if (!element) return
+      rememberScroll(articleIdRef.current, element.scrollTop)
       const max = element.scrollHeight - element.clientHeight
       const ratio = max > 0 ? Math.min(1, element.scrollTop / max) : 0
       if (progressBarRef.current) {
@@ -138,12 +304,16 @@ export function Reader({ article, feed, onBack, onPrev, onNext, onShowSidebar, o
   }
 
   const startTranslation = (targetLanguage: string, mode: 'bilingual' | 'translated'): void => {
+    setSelectedTranslateLang(targetLanguage)
     setTranslateOpen(true)
     void translateArticle(article.id, targetLanguage, mode)
   }
 
-  const hasAnyTranslation = Object.keys(translation?.blocks ?? {}).length > 0
-  const translating = translate.articleId === article.id && translate.status === 'running'
+  const handleListen = (): void => {
+    if (!toggleSpeech(article)) {
+      toast(t('tts.unsupported'), 'info')
+    }
+  }
 
   return (
     <div className="relative flex h-full min-w-0 flex-col bg-bg">
@@ -159,23 +329,26 @@ export function Reader({ article, feed, onBack, onPrev, onNext, onShowSidebar, o
         article={article}
         feed={feed}
         locale={locale}
-        minutes={minutes}
         aiOpen={aiOpen}
+        hasCachedSummary={hasCachedSummary}
         translateOpen={translateOpen}
         hasAnyTranslation={hasAnyTranslation}
+        speaking={speaking}
         showSource={showSource}
         extracting={extracting}
+        listHidden={listHidden}
         onBack={onBack}
         onShowSidebar={onShowSidebar}
-        onShowList={onShowList}
-        onToggleAi={() => setAiOpen((value) => !value)}
+        onToggleList={onToggleList}
+        onToggleAi={handleToggleAi}
         onToggleTranslate={() => setTranslateOpen((value) => !value)}
         onToggleStar={() => void toggleStar(article.id)}
         onToggleRead={() => void markRead(article.id, !article.read)}
+        onListen={handleListen}
         onToggleSource={() => setShowSource((current) => (current === 'extract' ? 'html' : 'extract'))}
         onLoadFullText={() => {
           attempted.current.delete(article.id)
-          void loadRef.current()
+          void loadRef.current(true)
         }}
         onCopied={() => toast(t('toast.copied'), 'success')}
       />
@@ -183,7 +356,10 @@ export function Reader({ article, feed, onBack, onPrev, onNext, onShowSidebar, o
       <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto w-full max-w-[744px] px-4 pb-16 pt-6 sm:px-8 lg:px-10 lg:pb-24 lg:pt-10">
           {(extracting || extractError) && (
-            <div className="mb-6 flex items-center gap-2 rounded-md border border-line bg-surface px-4 py-2 text-xs text-muted">
+            <div
+              role={extractError ? 'alert' : 'status'}
+              className="mb-6 flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface px-4 py-2.5 text-xs text-muted"
+            >
               {extracting ? (
                 <Spinner size={14} className="text-accent" />
               ) : (
@@ -192,33 +368,47 @@ export function Reader({ article, feed, onBack, onPrev, onNext, onShowSidebar, o
               <span className="min-w-0 flex-1">
                 {extracting ? t('reader.fullText.loading') : t('reader.fullText.failed')}
               </span>
-              {extractError && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    attempted.current.delete(article.id)
-                    void loadRef.current()
-                  }}
-                  className="shrink-0 font-medium text-accent hover:underline"
-                >
-                  {t('reader.fullText.retry')}
-                </button>
-              )}
-              {article.extractedHtml && !extracting && (
-                <button
-                  type="button"
-                  onClick={() => setShowSource((current) => (current === 'extract' ? 'html' : 'extract'))}
-                  className="shrink-0 font-medium text-accent hover:underline"
-                >
-                  {showSource === 'extract' ? t('reader.fullText.useExcerpt') : t('reader.fullText.loaded')}
-                </button>
-              )}
+              <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                {extractError && (
+                  <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        attempted.current.delete(article.id)
+                        void loadRef.current(true)
+                      }}
+                    >
+                      {t('reader.fullText.retry')}
+                    </Button>
+                    {article.link && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        leftIcon={<ExternalLink size={14} strokeWidth={1.5} />}
+                        onClick={() => void platform.openExternal(article.link)}
+                      >
+                        {t('reader.openOriginal')}
+                      </Button>
+                    )}
+                  </>
+                )}
+                {article.extractedHtml && !extracting && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowSource((current) => (current === 'extract' ? 'html' : 'extract'))}
+                  >
+                    {showSource === 'extract' ? t('reader.fullText.useExcerpt') : t('reader.fullText.loaded')}
+                  </Button>
+                )}
+              </div>
             </div>
           )}
 
-          <h1 className="text-balance text-xl font-medium leading-[1.25] tracking-[-0.015em] text-fg lg:text-2xl">
+          <HeadlineTag className="text-balance text-xl font-medium leading-[1.25] tracking-[-0.015em] text-fg lg:text-2xl">
             {article.title || t('reader.untitled')}
-          </h1>
+          </HeadlineTag>
 
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted">
             {article.author && <span>{article.author}</span>}
@@ -241,6 +431,7 @@ export function Reader({ article, feed, onBack, onPrev, onNext, onShowSidebar, o
               alt=""
               className="mt-6 max-h-[340px] w-full rounded-lg bg-hover object-cover"
               loading="eager"
+              decoding="async"
               onError={(event) => {
                 event.currentTarget.style.display = 'none'
               }}
@@ -249,12 +440,15 @@ export function Reader({ article, feed, onBack, onPrev, onNext, onShowSidebar, o
 
           <AiSummaryPanel article={article} open={aiOpen} onToggle={() => setAiOpen((value) => !value)} />
 
-          {(translateOpen || hasAnyTranslation || translating) && (
+          {(translateOpen || translating) && (
             <TranslationBar
               article={article}
               translatable={translatable}
+              language={language}
+              onLanguageChange={setSelectedTranslateLang}
               onTranslate={startTranslation}
               onClear={(target) => void clearTranslation(article.id, target)}
+              onClose={() => setTranslateOpen(false)}
             />
           )}
 
@@ -266,8 +460,8 @@ export function Reader({ article, feed, onBack, onPrev, onNext, onShowSidebar, o
 
           <ArticleContent
             articleId={article.id}
-            html={html}
-            translationBlocks={translation?.blocks}
+            prepared={prepared}
+            translationBlocks={mergedTranslationBlocks}
             translationMode={translate.mode}
           />
 
@@ -293,7 +487,12 @@ export function Reader({ article, feed, onBack, onPrev, onNext, onShowSidebar, o
           size="lg"
           bordered
           onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="absolute bottom-20 right-4 z-[var(--z-nav)] bg-elevated shadow-md lg:bottom-6 lg:right-6"
+          className={cn(
+            'absolute right-4 z-[var(--z-nav)] bg-elevated shadow-md lg:right-6',
+            ttsBarVisible
+              ? 'bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom)+72px)] lg:bottom-20'
+              : 'bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom)+12px)] lg:bottom-6',
+          )}
           aria-label={t('reader.backToTop')}
           title={t('reader.backToTop')}
         >
@@ -305,11 +504,12 @@ export function Reader({ article, feed, onBack, onPrev, onNext, onShowSidebar, o
         hasPrev={Boolean(onPrev)}
         hasNext={Boolean(onNext)}
         aiActive={aiOpen}
+        hasCachedSummary={hasCachedSummary}
         translateActive={translateOpen || hasAnyTranslation}
         starred={article.starred}
         onPrev={onPrev}
         onNext={onNext}
-        onToggleAi={() => setAiOpen((value) => !value)}
+        onToggleAi={handleToggleAi}
         onToggleTranslate={() => setTranslateOpen((value) => !value)}
         onToggleStar={() => void toggleStar(article.id)}
       />

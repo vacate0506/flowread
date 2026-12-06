@@ -8,16 +8,6 @@ import type { ArticlesSlice, StoreSlice } from '../types'
 
 export const createArticlesSlice: StoreSlice<ArticlesSlice> = (set, get) => ({
   articles: [],
-  selectedArticleId: null,
-
-  selectArticle: (articleId) => {
-    set({ selectedArticleId: articleId })
-    const { settings } = get()
-    if (articleId && settings.markReadOnOpen) {
-      const article = get().articles.find((candidate) => candidate.id === articleId)
-      if (article && !article.read) void get().markRead(articleId, true)
-    }
-  },
 
   markRead: async (articleId, read) => {
     await (await getRepository()).updateArticle(articleId, { read })
@@ -38,25 +28,49 @@ export const createArticlesSlice: StoreSlice<ArticlesSlice> = (set, get) => ({
     }))
   },
 
-  markAllRead: async (feedId) => {
+  markAllRead: async (feedId, articleIds) => {
+    const scope = articleIds ? new Set(articleIds) : null
     const ids = get()
-      .articles.filter((article) => !article.read && (!feedId || article.feedId === feedId))
+      .articles.filter((article) => {
+        if (article.read) return false
+        if (scope) return scope.has(article.id)
+        return !feedId || article.feedId === feedId
+      })
       .map((article) => article.id)
-    if (ids.length === 0) return
+    if (ids.length === 0) return []
     await (await getRepository()).updateArticles(ids, { read: true })
     const idSet = new Set(ids)
     set((state) => ({
       articles: state.articles.map((article) => (idSet.has(article.id) ? { ...article, read: true } : article)),
     }))
-    get().toast(t('list.markedAllRead'), 'success')
+    get().toast(t('list.markedAllReadUndo', { n: ids.length }), 'success', {
+      label: t('common.undo'),
+      onClick: () => {
+        void get().restoreUnread(ids)
+      },
+    })
+    return ids
   },
 
-  ensureFullText: async (articleId) => {
+  restoreUnread: async (articleIds) => {
+    if (articleIds.length === 0) return
+    await (await getRepository()).updateArticles(articleIds, { read: false })
+    const idSet = new Set(articleIds)
+    set((state) => ({
+      articles: state.articles.map((article) => (idSet.has(article.id) ? { ...article, read: false } : article)),
+    }))
+    get().toast(t('list.restoredUnread'), 'success')
+  },
+
+  ensureFullText: async (articleId, options) => {
     const article = get().articles.find((candidate) => candidate.id === articleId)
     if (!article) return ''
-    if (article.extractedHtml) return article.extractedHtml
-    const plain = stripHtml(article.contentHtml)
-    if (!get().settings.autoExtract || plain.length > 1200 || !article.link) return article.contentHtml
+    if (article.extractedHtml && !options?.force) return article.extractedHtml
+    if (!article.link) return article.contentHtml
+    if (!options?.force) {
+      const plain = stripHtml(article.contentHtml)
+      if (!get().settings.autoExtract || plain.length > 1200) return article.contentHtml
+    }
     try {
       const feed = get().feeds.find((candidate) => candidate.id === article.feedId)
       const extracted = await api.extractArticle(

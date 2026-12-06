@@ -1,22 +1,25 @@
-import {
-  buildSummaryMessages,
-  buildTranslateMessages,
-  looksLikeFeedPayload,
-  normalizeUrl,
-  parseFeedDocument,
-  parseOpenAiModelIds,
-  type AiConfig,
-  type ChatMessage,
-  type ExtractedArticle,
-  type FeedDiscoveryResult,
-  type ParsedFeed,
-  type SummaryRequest,
-  type TranslateRequest,
+import type {
+  AiConfig,
+  ChatMessage,
+  ExtractedArticle,
+  FeedDiscoveryResult,
+  ParsedFeed,
+  SummaryRequest,
+  TranslateRequest,
 } from '@flowread/shared'
 import { apiUrl } from './utils'
+import { t } from './i18n'
 import { tauriInvoke } from './platform'
 import { getPlatform } from '../platform'
-import { discoverFeedsFromHtml, extractArticleFromHtml } from './extractClient'
+
+/** Lazy-load Tauri-only XML/HTML parsers so web clients never bundle fast-xml-parser on startup. */
+async function loadSharedParsers() {
+  return import('@flowread/shared')
+}
+
+async function loadClientExtractor() {
+  return import('./extractClient')
+}
 
 export class ApiError extends Error {
   constructor(
@@ -47,7 +50,7 @@ async function request<T>(path: string, options: RequestOptions): Promise<T> {
     })
   } catch (error) {
     if ((error as Error).name === 'AbortError') throw error
-    throw new ApiError('无法连接 FlowRead 服务，请检查网络或在设置中修改服务地址。', 'network_error')
+    throw new ApiError(t('api.networkError'), 'network_error')
   }
   const text = await response.text()
   let data: unknown = null
@@ -60,7 +63,7 @@ async function request<T>(path: string, options: RequestOptions): Promise<T> {
   }
   const payload = (data ?? {}) as { error?: string; code?: string }
   if (!response.ok) {
-    throw new ApiError(payload.error ?? `请求失败（HTTP ${response.status}）`, payload.code ?? 'http_error', response.status)
+    throw new ApiError(payload.error ?? t('api.httpError', { status: response.status }), payload.code ?? 'http_error', response.status)
   }
   return data as T
 }
@@ -105,7 +108,7 @@ async function tauriFetchText(
       proxy: proxy ?? null,
     })
   } catch (error) {
-    throw new ApiError(typeof error === 'string' ? error : `无法访问该地址：${String(error)}`, 'fetch_failed')
+    throw new ApiError(typeof error === 'string' ? error : t('api.fetchFailed', { msg: String(error) }), 'fetch_failed')
   }
 }
 
@@ -114,7 +117,11 @@ function isHtmlPayload(contentType: string, body: string): boolean {
   return /html/i.test(contentType) || head.startsWith('<!doctype') || head.startsWith('<html')
 }
 
-function isFeedPayload(contentType: string, body: string): boolean {
+function isFeedPayload(
+  looksLikeFeedPayload: (contentType: string, body: string) => boolean,
+  contentType: string,
+  body: string,
+): boolean {
   return looksLikeFeedPayload(contentType, body) && !isHtmlPayload(contentType, body)
 }
 
@@ -122,8 +129,10 @@ async function fetchFeedLocal(
   url: string,
   options: { etag?: string; lastModified?: string; autoDiscover?: boolean; proxy?: string },
 ): Promise<FetchFeedResult> {
+  const { looksLikeFeedPayload, normalizeUrl, parseFeedDocument } = await loadSharedParsers()
+  const { discoverFeedsFromHtml } = await loadClientExtractor()
   const target = normalizeUrl(url)
-  if (!target) throw new ApiError('请提供订阅链接', 'missing_url', 400)
+  if (!target) throw new ApiError(t('api.missingUrl'), 'missing_url', 400)
   const headers: Record<string, string> = {}
   if (options.etag) headers['if-none-match'] = options.etag
   if (options.lastModified) headers['if-modified-since'] = options.lastModified
@@ -139,24 +148,20 @@ async function fetchFeedLocal(
     }
   }
   if (first.status >= 400) {
-    throw new ApiError(`远端返回 HTTP ${first.status}`, 'upstream_error', first.status)
+    throw new ApiError(t('api.upstreamError', { status: first.status }), 'upstream_error', first.status)
   }
 
   const contentType = headerValue(first.headers, 'content-type') ?? ''
   let feed: ParsedFeed
   let feedUrl = first.url
 
-  if (isFeedPayload(contentType, first.body) || options.autoDiscover === false) {
+  if (isFeedPayload(looksLikeFeedPayload, contentType, first.body) || options.autoDiscover === false) {
     feed = parseFeedDocument(first.body, first.url)
   } else {
     const discovery = discoverFeedsFromHtml(first.body, first.url)
     const candidate = discovery.candidates[0]
     if (!candidate) {
-      throw new ApiError(
-        '这个页面里没有找到 RSS/Atom 订阅源，请直接填写订阅链接（通常以 .xml 或 /feed 结尾）。',
-        'no_feed_found',
-        422,
-      )
+      throw new ApiError(t('api.noFeedFound'), 'no_feed_found', 422)
     }
     const second = await tauriFetchText(candidate.url, {}, options.proxy)
     feed = parseFeedDocument(second.body, second.url)
@@ -176,11 +181,13 @@ async function fetchFeedLocal(
 }
 
 async function discoverFeedsLocal(url: string, proxy?: string): Promise<FeedDiscoveryResult> {
+  const { looksLikeFeedPayload, normalizeUrl, parseFeedDocument } = await loadSharedParsers()
+  const { discoverFeedsFromHtml } = await loadClientExtractor()
   const target = normalizeUrl(url)
-  if (!target) throw new ApiError('请提供网址', 'missing_url', 400)
+  if (!target) throw new ApiError(t('api.missingUrl'), 'missing_url', 400)
   const result = await tauriFetchText(target, {}, proxy)
   const contentType = headerValue(result.headers, 'content-type') ?? ''
-  if (isFeedPayload(contentType, result.body)) {
+  if (isFeedPayload(looksLikeFeedPayload, contentType, result.body)) {
     const feed = parseFeedDocument(result.body, result.url)
     return {
       siteUrl: feed.siteUrl ?? new URL(result.url).origin,
@@ -192,11 +199,13 @@ async function discoverFeedsLocal(url: string, proxy?: string): Promise<FeedDisc
 }
 
 async function extractArticleLocal(url: string, proxy?: string): Promise<ExtractedArticle> {
+  const { normalizeUrl } = await loadSharedParsers()
+  const { extractArticleFromHtml } = await loadClientExtractor()
   const target = normalizeUrl(url)
   const result = await tauriFetchText(target, {}, proxy)
   const article = extractArticleFromHtml(result.body, result.url)
   if (article.textLength < 120) {
-    throw new ApiError('未能从该页面提取到正文，可能需要在原站阅读。', 'no_content', 422)
+    throw new ApiError(t('api.noContent'), 'no_content', 422)
   }
   return article
 }
@@ -452,16 +461,17 @@ export async function fetchAiModels(ai: AiConfig, apiBase: string, proxy?: strin
         proxy: proxy ?? null,
       })
     } catch (error) {
-      throw new ApiError(typeof error === 'string' ? error : `获取模型失败：${String(error)}`, 'models_failed')
+      throw new ApiError(typeof error === 'string' ? error : t('api.modelsFailed', { msg: String(error) }), 'models_failed')
     }
     let payload: unknown
     try {
       payload = JSON.parse(raw)
     } catch {
-      throw new ApiError('AI 服务返回了无法解析的模型列表', 'models_failed')
+      throw new ApiError(t('api.modelsInvalid'), 'models_failed')
     }
+    const { parseOpenAiModelIds } = await loadSharedParsers()
     const models = parseOpenAiModelIds(payload)
-    if (models.length === 0) throw new ApiError('AI 服务没有返回可用模型', 'no_models')
+    if (models.length === 0) throw new ApiError(t('api.noModels'), 'no_models')
     return models
   }
 
@@ -478,7 +488,7 @@ async function readSse(
   onEvent: (event: string, data: Record<string, unknown>) => void,
 ): Promise<void> {
   const reader = response.body?.getReader()
-  if (!reader) throw new ApiError('服务没有返回流式内容', 'empty_stream')
+  if (!reader) throw new ApiError(t('api.emptyStream'), 'empty_stream')
   const decoder = new TextDecoder()
   let buffer = ''
   try {
@@ -517,7 +527,7 @@ async function readSse(
 
 async function throwSseError(response: Response): Promise<never> {
   const text = await response.text().catch(() => '')
-  let message = `AI 请求失败（HTTP ${response.status}）`
+  let message = t('api.aiFailed', { status: response.status })
   try {
     const data = JSON.parse(text) as { error?: string }
     if (data.error) message = data.error
@@ -538,10 +548,11 @@ export interface StreamAiOptions {
 export async function summarizeStream(requestBody: unknown, options: StreamAiOptions): Promise<void> {
   const request = requestBody as SummaryRequest
   if (getPlatform().capabilities.usesLocalTransport) {
+    const { buildSummaryMessages } = await loadSharedParsers()
     const messages = buildSummaryMessages({
       ...request,
       language: request.language || 'auto',
-      title: request.title || '无标题',
+      title: request.title || t('reader.untitled'),
     })
     await streamLocalAi(
       options.ai as AiConfig,
@@ -567,12 +578,13 @@ export async function summarizeStream(requestBody: unknown, options: StreamAiOpt
   if (!response.ok) await throwSseError(response)
   await readSse(response, (event, data) => {
     if (event === 'delta' && typeof data.text === 'string') options.onDelta(data.text)
-    if (event === 'error') throw new ApiError(String(data.message ?? 'AI 生成失败'), String(data.code ?? 'ai_error'))
+    if (event === 'error') throw new ApiError(String(data.message ?? t('api.aiGenerateFailed')), String(data.code ?? 'ai_error'))
   })
 }
 
 export async function translateStream(requestBody: unknown, options: StreamAiOptions): Promise<void> {
   if (getPlatform().capabilities.usesLocalTransport) {
+    const { buildTranslateMessages } = await loadSharedParsers()
     const request = requestBody as TranslateRequest
     const messages = buildTranslateMessages({
       blocks: request.blocks.map((block) => ({ index: Number(block.index), text: String(block.text ?? '') })),
@@ -604,6 +616,6 @@ export async function translateStream(requestBody: unknown, options: StreamAiOpt
   if (!response.ok) await throwSseError(response)
   await readSse(response, (event, data) => {
     if (event === 'delta' && typeof data.text === 'string') options.onDelta(data.text)
-    if (event === 'error') throw new ApiError(String(data.message ?? 'AI 翻译失败'), String(data.code ?? 'ai_error'))
+    if (event === 'error') throw new ApiError(String(data.message ?? t('api.aiTranslateFailed')), String(data.code ?? 'ai_error'))
   })
 }

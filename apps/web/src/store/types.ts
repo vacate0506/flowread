@@ -5,9 +5,11 @@ import type {
   Article,
   Feed,
   Folder,
+  OpmlImportProgress,
   RefreshProgress,
   Settings,
   Toast,
+  ToastAction,
   ToastKind,
   TranslateState,
 } from '../types'
@@ -16,18 +18,20 @@ import type { FeedDropTarget } from '../lib/feedOrder'
 export interface UiSlice {
   query: string
   sidebarOpen: boolean
-  sidebarCollapsed: boolean
   settingsOpen: boolean
+  settingsSection: string | null
+  shortcutsOpen: boolean
   addFeedOpen: boolean
+  opmlImport: OpmlImportProgress
   toasts: Toast[]
   online: boolean
 
-  toast: (message: string, kind?: ToastKind) => void
+  toast: (message: string, kind?: ToastKind, action?: ToastAction) => void
   dismissToast: (id: string) => void
   setQuery: (query: string) => void
   setSidebarOpen: (open: boolean) => void
-  setSidebarCollapsed: (collapsed: boolean) => void
-  setSettingsOpen: (open: boolean) => void
+  setSettingsOpen: (open: boolean, section?: string) => void
+  setShortcutsOpen: (open: boolean) => void
   setAddFeedOpen: (open: boolean) => void
   setOnline: (online: boolean) => void
 }
@@ -45,13 +49,12 @@ export interface SettingsSlice {
 
 export interface ArticlesSlice {
   articles: Article[]
-  selectedArticleId: string | null
 
-  selectArticle: (articleId: string | null) => void
   markRead: (articleId: string, read: boolean) => Promise<void>
   toggleStar: (articleId: string) => Promise<void>
-  markAllRead: (feedId?: string) => Promise<void>
-  ensureFullText: (articleId: string) => Promise<string>
+  markAllRead: (feedId?: string, articleIds?: string[]) => Promise<string[]>
+  restoreUnread: (articleIds: string[]) => Promise<void>
+  ensureFullText: (articleId: string, options?: { force?: boolean }) => Promise<string>
 }
 
 export interface AiSlice {
@@ -75,14 +78,15 @@ export interface FeedsSlice {
   setFeedProxy: (feedId: string, useProxy: boolean) => Promise<void>
   importOpml: (
     text: string,
-    options?: { allowUnverified?: boolean },
+    options?: { allowUnverified?: boolean; signal?: AbortSignal },
   ) => Promise<{
     feeds: number
     articles: number
     skipped: { title: string; url: string; error: string }[]
+    aborted?: boolean
   }>
   exportOpml: () => void
-  loadSampleFeeds: () => Promise<{
+  loadSampleFeeds: (options?: { allowUnverified?: boolean }) => Promise<{
     feeds: number
     articles: number
     skipped: { title: string; url: string; error: string }[]
@@ -90,7 +94,6 @@ export interface FeedsSlice {
   refreshAll: () => Promise<void>
   refreshFeed: (feedId: string) => Promise<number>
   removeFeed: (feedId: string, options?: { silent?: boolean }) => Promise<void>
-  renameFeed: (feedId: string, title: string) => Promise<void>
   editFeed: (
     feedId: string,
     patch: {

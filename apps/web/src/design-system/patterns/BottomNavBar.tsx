@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Plus } from 'lucide-react'
-import { cn } from '../../lib/utils'
+import { useT } from '../../lib/useT'
+import { cn } from '../../lib/cn'
 
 export interface NavDestination {
   id: string
@@ -26,13 +27,14 @@ export interface BottomNavBarProps {
  * Features 48dp+ touch targets, readable 12px labels, and M3 active pill indicators.
  */
 export function BottomNavBar({ items, fab }: BottomNavBarProps) {
+  const t = useT()
   const leftItems = fab ? items.slice(0, Math.floor(items.length / 2)) : items
   const rightItems = fab ? items.slice(Math.floor(items.length / 2)) : []
   const cols = items.length + (fab ? 1 : 0)
 
   return (
     <nav
-      aria-label="Primary navigation"
+      aria-label={t('a11y.primaryNav')}
       className="app-safe-bottom fixed inset-x-0 bottom-0 z-[var(--z-nav)] border-t border-line bg-surface sm:hidden"
     >
       <div

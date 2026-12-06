@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { cn } from '../../lib/utils'
+import { cn } from '../../lib/cn'
 
 export interface ResizeHandleProps {
   /** Current committed width in pixels. */
@@ -38,6 +38,8 @@ export function ResizeHandle({
   className,
 }: ResizeHandleProps) {
   const [dragging, setDragging] = useState(false)
+  const valueRef = useRef(value)
+  valueRef.current = value
   const dragState = useRef<{ pointerId: number; startX: number; startWidth: number; latestWidth: number } | null>(
     null,
   )
@@ -53,11 +55,19 @@ export function ResizeHandle({
     const previousSelect = document.body.style.userSelect
     document.body.style.cursor = 'col-resize'
     document.body.style.userSelect = 'none'
+    const onWindowBlur = (): void => {
+      if (!dragState.current) return
+      dragState.current = null
+      setDragging(false)
+      document.documentElement.style.setProperty(cssVar, `${valueRef.current}px`)
+    }
+    window.addEventListener('blur', onWindowBlur)
     return () => {
+      window.removeEventListener('blur', onWindowBlur)
       document.body.style.cursor = previousCursor
       document.body.style.userSelect = previousSelect
     }
-  }, [dragging])
+  }, [dragging, cssVar])
 
   const applyLive = (width: number): void => {
     document.documentElement.style.setProperty(cssVar, `${width}px`)
@@ -150,6 +160,7 @@ export function ResizeHandle({
       onPointerMove={onPointerMove}
       onPointerUp={(event) => finishDrag(event, true)}
       onPointerCancel={(event) => finishDrag(event, false)}
+      onLostPointerCapture={(event) => finishDrag(event, false)}
       onDoubleClick={onDoubleClick}
       onKeyDown={onKeyDown}
       className={cn(

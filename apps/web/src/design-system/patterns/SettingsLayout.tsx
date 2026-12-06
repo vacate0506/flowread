@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
-import { cn } from '../../lib/utils'
+import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useT } from '../../lib/useT'
+import { cn } from '../../lib/cn'
 
 export interface SettingsCategory {
   id: string
@@ -30,20 +31,55 @@ export function SettingsLayout({
   onContentScroll,
   children,
 }: SettingsLayoutProps) {
+  const t = useT()
+  const baseId = useId()
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({})
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
+    const count = categories.length
+    if (count === 0) return
+    let nextIndex: number | null = null
+    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+      nextIndex = (index + 1) % count
+    } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+      nextIndex = (index - 1 + count) % count
+    } else if (event.key === 'Home') {
+      nextIndex = 0
+    } else if (event.key === 'End') {
+      nextIndex = count - 1
+    }
+    if (nextIndex === null) return
+    event.preventDefault()
+    const nextCategory = categories[nextIndex]
+    if (!nextCategory) return
+    onSelectCategory(nextCategory.id)
+    tabRefs.current[nextCategory.id]?.focus()
+  }
+
   return (
     <div className="flex h-full min-h-0 flex-col md:flex-row">
-      <nav
-        aria-label="Settings sections"
+      <div
+        role="tablist"
+        aria-orientation="vertical"
+        aria-label={t('a11y.settingsNav')}
         className="no-scrollbar flex shrink-0 gap-1 overflow-x-auto border-b border-line px-4 py-2 md:w-[200px] md:flex-col md:overflow-y-auto md:border-b-0 md:border-r md:px-3 md:py-4"
       >
-        {categories.map((category) => {
+        {categories.map((category, index) => {
           const active = category.id === activeCategory
           return (
             <button
               key={category.id}
+              ref={(node) => {
+                tabRefs.current[category.id] = node
+              }}
+              id={`${baseId}-tab-${category.id}`}
               type="button"
+              role="tab"
+              aria-selected={active}
+              aria-controls={`${baseId}-panel`}
+              tabIndex={active ? 0 : -1}
               onClick={() => onSelectCategory(category.id)}
-              aria-current={active ? 'location' : undefined}
+              onKeyDown={(event) => handleTabKeyDown(event, index)}
               className={cn(
                 'flex min-h-[var(--control-height-md)] shrink-0 items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
                 active ? 'bg-active text-fg' : 'text-muted hover:bg-hover hover:text-fg',
@@ -58,9 +94,12 @@ export function SettingsLayout({
             </button>
           )
         })}
-      </nav>
+      </div>
       <div
         ref={contentRef}
+        id={`${baseId}-panel`}
+        role="tabpanel"
+        aria-labelledby={`${baseId}-tab-${activeCategory}`}
         onScroll={onContentScroll}
         className="min-h-0 flex-1 overflow-y-auto scroll-smooth px-6 py-4"
       >
@@ -95,19 +134,27 @@ export function SettingsSectionCard({
 export function SettingsRow({
   label,
   description,
+  htmlFor,
   children,
 }: {
   label: string
   description?: string
+  htmlFor?: string
   children: ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+    <div className="flex flex-col gap-2 py-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
       <div className="min-w-0">
-        <span className="block text-sm font-medium text-fg">{label}</span>
+        {htmlFor ? (
+          <label htmlFor={htmlFor} className="block text-sm font-medium text-fg">
+            {label}
+          </label>
+        ) : (
+          <span className="block text-sm font-medium text-fg">{label}</span>
+        )}
         {description && <span className="mt-1 block text-xs leading-relaxed text-muted">{description}</span>}
       </div>
-      <div className="w-full shrink-0 sm:w-auto sm:max-w-[60%]">{children}</div>
+      <div className="w-full min-w-0 shrink-0 lg:w-auto lg:max-w-[60%]">{children}</div>
     </div>
   )
 }

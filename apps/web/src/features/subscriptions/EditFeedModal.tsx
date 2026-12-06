@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AlertCircle } from 'lucide-react'
 import type { Feed, Folder, Settings } from '../../types'
 import { useT } from '../../lib/useT'
 import { Button, Checkbox, Input, Modal, Select } from '../../design-system'
@@ -88,6 +89,7 @@ export function EditFeedModal({ feed, folders, settings, open, onClose, onSave }
       </label>
       <Input
         id="feed-edit-title"
+        data-autofocus
         value={draftTitle}
         onChange={(event) => setDraftTitle(event.target.value)}
         className="mb-3"
@@ -101,8 +103,13 @@ export function EditFeedModal({ feed, folders, settings, open, onClose, onSave }
         id="feed-edit-url"
         mono
         size="sm"
+        error={Boolean(editError)}
+        aria-describedby={editError ? 'edit-feed-error' : undefined}
         value={draftUrl}
-        onChange={(event) => setDraftUrl(event.target.value)}
+        onChange={(event) => {
+          setDraftUrl(event.target.value)
+          setEditError(null)
+        }}
         spellCheck={false}
         autoComplete="off"
       />
@@ -135,8 +142,13 @@ export function EditFeedModal({ feed, folders, settings, open, onClose, onSave }
       )}
 
       {editError && (
-        <div className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-xs leading-relaxed text-danger">
-          {editError}
+        <div
+          id="edit-feed-error"
+          role="alert"
+          className="mt-3 flex items-start gap-2 rounded-md bg-danger-soft px-3 py-2 text-xs leading-relaxed text-danger"
+        >
+          <AlertCircle size={14} strokeWidth={1.5} className="mt-0.5 shrink-0" />
+          <span>{editError}</span>
         </div>
       )}
     </Modal>

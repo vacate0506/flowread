@@ -1,6 +1,6 @@
 import { forwardRef, type SelectHTMLAttributes } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { cn } from '../../lib/utils'
+import { cn } from '../../lib/cn'
 
 export type SelectSize = 'sm' | 'md'
 
@@ -36,7 +36,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
           'focus:outline-none focus:ring-3',
           error
             ? 'border-danger focus:border-danger focus:ring-danger-soft'
-            : 'border-line-strong focus:border-accent focus:ring-accent-soft',
+            : 'border-control-border focus:border-accent focus:ring-accent-soft',
           'disabled:cursor-not-allowed disabled:opacity-45',
           SIZE_CLASSES[size],
           mono && 'font-mono',
@@ -48,6 +48,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
       </select>
       <ChevronDown
         size={14}
+        strokeWidth={1.5}
         aria-hidden="true"
         className="pointer-events-none absolute right-2 text-subtle"
       />

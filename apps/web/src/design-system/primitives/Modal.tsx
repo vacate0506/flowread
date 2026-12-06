@@ -1,24 +1,22 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
-import { cn } from '../../lib/utils'
+import { cn } from '../../lib/cn'
 import { usePlatform } from '../../platform'
 import { IconButton } from './IconButton'
+import { useFocusTrap } from './useFocusTrap'
 
-const FOCUSABLE_SELECTOR = [
-  'a[href]',
-  'button:not([disabled])',
-  'input:not([disabled]):not([type="hidden"])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
-].join(', ')
+/** LIFO stack of currently open modals so only the topmost handles Escape/Tab and body scroll lock. */
+const modalStack: string[] = []
+let savedBodyOverflow: string | null = null
 
 export interface ModalProps {
   open: boolean
   onClose: () => void
   title?: ReactNode
   subtitle?: ReactNode
+  /** Accessible name used when `hideHeader` is true or `title` is omitted. */
+  ariaLabel?: string
   children: ReactNode
   footer?: ReactNode
   width?: 'sm' | 'md' | 'lg'
@@ -41,6 +39,7 @@ export function Modal({
   onClose,
   title,
   subtitle,
+  ariaLabel,
   children,
   footer,
   width = 'md',
@@ -52,69 +51,56 @@ export function Modal({
 }: ModalProps) {
   const platform = usePlatform()
   const panelRef = useRef<HTMLDivElement>(null)
-  const previousFocusRef = useRef<HTMLElement | null>(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
+  const modalId = useId()
   const titleId = useId()
   const subtitleId = useId()
 
+  useFocusTrap(panelRef, open, {
+    isTopmost: () => modalStack[modalStack.length - 1] === modalId,
+    initialFocusDelayMs: 30,
+  })
+
   useEffect(() => {
     if (!open) return
-    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+
+    if (modalStack.length === 0) {
+      savedBodyOverflow = document.body.style.overflow
+      document.body.style.overflow = 'hidden'
+    }
+    modalStack.push(modalId)
+
     const unregisterBack = platform.onBackRequest(() => {
-      onClose()
+      onCloseRef.current()
       return true
     })
 
     const onKeyDown = (event: KeyboardEvent): void => {
+      if (modalStack[modalStack.length - 1] !== modalId) return
       if (event.key === 'Escape') {
         event.stopPropagation()
-        onClose()
-        return
-      }
-      if (event.key === 'Tab') {
-        const panel = panelRef.current
-        if (!panel) return
-        const focusables = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-          (element) => element.offsetParent !== null,
-        )
-        if (focusables.length === 0) {
-          event.preventDefault()
-          panel.focus()
-          return
-        }
-        const first = focusables[0]!
-        const last = focusables[focusables.length - 1]!
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault()
-          last.focus()
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault()
-          first.focus()
-        }
+        onCloseRef.current()
       }
     }
 
     document.addEventListener('keydown', onKeyDown)
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
     return () => {
       unregisterBack()
       document.removeEventListener('keydown', onKeyDown)
-      document.body.style.overflow = previousOverflow
-      previousFocusRef.current?.focus()
+      const index = modalStack.lastIndexOf(modalId)
+      if (index >= 0) modalStack.splice(index, 1)
+      if (modalStack.length === 0 && savedBodyOverflow !== null) {
+        document.body.style.overflow = savedBodyOverflow
+        savedBodyOverflow = null
+      }
     }
-  }, [open, onClose, platform])
-
-  useEffect(() => {
-    if (!open) return
-    const timer = window.setTimeout(() => {
-      const focusable = panelRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)
-      if (focusable) focusable.focus()
-      else panelRef.current?.focus()
-    }, 30)
-    return () => window.clearTimeout(timer)
-  }, [open])
+  }, [open, platform, modalId])
 
   if (!open) return null
+
+  const hasVisibleTitle = Boolean(title && !hideHeader)
 
   return createPortal(
     <div
@@ -132,7 +118,8 @@ export function Modal({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={title && !hideHeader ? titleId : undefined}
+        aria-labelledby={hasVisibleTitle ? titleId : undefined}
+        aria-label={!hasVisibleTitle ? ariaLabel : undefined}
         aria-describedby={subtitle && !hideHeader ? subtitleId : undefined}
         tabIndex={-1}
         className={cn(
@@ -150,33 +137,32 @@ export function Modal({
           </div>
         )}
         {!hideHeader && (title || subtitle) && (
-          <header
-            className={cn(
-              'flex items-start justify-between gap-4 border-b border-line px-6 py-4',
-              fullScreenOnMobile && 'app-safe-top',
-            )}
-          >
-            <div className="min-w-0">
-              {title && (
-                <h2 id={titleId} className="text-md font-medium text-fg">
-                  {title}
-                </h2>
-              )}
-              {subtitle && (
-                <p id={subtitleId} className="mt-1 text-xs leading-relaxed text-muted">
-                  {subtitle}
-                </p>
-              )}
+          <header className={cn('border-b border-line', fullScreenOnMobile && 'app-safe-top')}>
+            <div className="flex items-start justify-between gap-4 px-6 py-4">
+              <div className="min-w-0">
+                {title && (
+                  <h2 id={titleId} className="text-md font-medium text-fg">
+                    {title}
+                  </h2>
+                )}
+                {subtitle && (
+                  <p id={subtitleId} className="mt-1 text-xs leading-relaxed text-muted">
+                    {subtitle}
+                  </p>
+                )}
+              </div>
+              <IconButton onClick={onClose} size="md" className="-mr-1 -mt-0.5" aria-label={closeLabel}>
+                <X size={16} strokeWidth={1.5} />
+              </IconButton>
             </div>
-            <IconButton onClick={onClose} size="md" className="-mr-1 -mt-0.5" aria-label={closeLabel}>
-              <X size={16} strokeWidth={1.5} />
-            </IconButton>
           </header>
         )}
-        <div className={cn('min-h-0 flex-1 overflow-y-auto px-6 py-4', bodyClassName)}>{children}</div>
+        <div data-focus-body className={cn('min-h-0 flex-1 overflow-y-auto px-6 py-4', bodyClassName)}>
+          {children}
+        </div>
         {footer && (
-          <footer className="app-safe-bottom flex items-center justify-end gap-2 border-t border-line px-6 py-4">
-            {footer}
+          <footer className="app-safe-bottom border-t border-line">
+            <div className="flex items-center justify-end gap-2 px-6 py-4">{footer}</div>
           </footer>
         )}
       </div>

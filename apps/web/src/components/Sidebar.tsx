@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   ChevronRight,
+  HelpCircle,
   Inbox,
   PanelLeftClose,
   Plus,
@@ -9,6 +10,7 @@ import {
   Rss,
   Settings,
   Star,
+  WifiOff,
   X,
 } from 'lucide-react'
 import { useAppStore } from '../lib/store'
@@ -16,7 +18,16 @@ import { useT } from '../lib/useT'
 import { usePlatform } from '../platform'
 import { cn, formatRelativeTime } from '../lib/utils'
 import { unreadByFeed, unreadCount } from '../lib/selectors'
-import { BrandMark, IconButton, ProgressBar, ResizeHandle, Spinner, TruncatedTooltip } from '../design-system'
+import {
+  BrandMark,
+  IconButton,
+  ProgressBar,
+  ResizeHandle,
+  Spinner,
+  TruncatedTooltip,
+  useFocusTrap,
+  useLayoutMode,
+} from '../design-system'
 import { FeedContextMenu } from './FeedContextMenu'
 import { FeedRow } from '../features/sidebar/FeedRow'
 import { useFeedDragReorder } from '../features/sidebar/useFeedDragReorder'
@@ -26,23 +37,31 @@ export function Sidebar() {
   const t = useT()
   const location = useLocation()
   const platform = usePlatform()
+  const layoutMode = useLayoutMode()
   const feeds = useAppStore((state) => state.feeds)
   const folders = useAppStore((state) => state.folders)
   const articles = useAppStore((state) => state.articles)
   const settings = useAppStore((state) => state.settings)
   const sidebarOpen = useAppStore((state) => state.sidebarOpen)
   const refreshing = useAppStore((state) => state.refreshing)
+  const online = useAppStore((state) => state.online)
   const setSidebarOpen = useAppStore((state) => state.setSidebarOpen)
   const setAddFeedOpen = useAppStore((state) => state.setAddFeedOpen)
   const setSettingsOpen = useAppStore((state) => state.setSettingsOpen)
+  const setShortcutsOpen = useAppStore((state) => state.setShortcutsOpen)
   const saveSettings = useAppStore((state) => state.saveSettings)
   const refreshAll = useAppStore((state) => state.refreshAll)
 
+  const asideRef = useRef<HTMLElement>(null)
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set())
   const [menu, setMenu] = useState<{ feedId: string; x: number; y: number } | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
 
   const drag = useFeedDragReorder()
+  const isDrawer = layoutMode === 'compact' || layoutMode === 'medium'
+  const drawerActive = sidebarOpen && isDrawer
+
+  useFocusTrap(asideRef, drawerActive)
 
   const close = (): void => setSidebarOpen(false)
 
@@ -53,6 +72,18 @@ export function Sidebar() {
       return true
     })
   }, [sidebarOpen, platform, setSidebarOpen])
+
+  useEffect(() => {
+    if (!drawerActive) return
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        setSidebarOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [drawerActive, setSidebarOpen])
 
   const unread = useMemo(() => unreadCount(articles), [articles])
   const perFeed = useMemo(() => unreadByFeed(articles), [articles])
@@ -115,6 +146,7 @@ export function Sidebar() {
       onDragLeave={() => drag.setDropTarget((current) => (current?.feedId === feed.id ? null : current))}
       onDrop={drag.handleRowDrop(feed)}
       onPointerDragStart={drag.startPointerDrag(feed.id)}
+      onKeyboardMove={drag.moveFeedByKeyboard}
     />
   )
 
@@ -128,6 +160,10 @@ export function Sidebar() {
         />
       )}
       <aside
+        ref={asideRef}
+        aria-label={t('a11y.sidebar')}
+        role={drawerActive ? 'dialog' : undefined}
+        aria-modal={drawerActive ? true : undefined}
         className={cn(
           'app-safe-top fixed inset-y-0 left-0 z-[var(--z-modal)] flex w-[280px] flex-col border-r border-line bg-sidebar transition-[transform,visibility] duration-[var(--duration-normal)] ease-[var(--ease-standard)]',
           'lg:relative lg:z-auto lg:visible lg:w-[var(--sidebar-width)] lg:shrink-0 lg:translate-x-0',
@@ -136,8 +172,14 @@ export function Sidebar() {
         )}
       >
         <div className="flex h-[var(--header-height)] shrink-0 items-center gap-2 px-4">
-          <BrandMark size={24} />
-          <span className="min-w-0 flex-1 truncate text-md font-medium text-fg">FlowRead</span>
+          <Link
+            to="/"
+            onClick={close}
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-md py-1 transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <BrandMark size={24} />
+            <span className="min-w-0 flex-1 truncate text-md font-medium text-fg">FlowRead</span>
+          </Link>
           {platform.capabilities.collapsiblePanes && (
             <IconButton
               size="sm"
@@ -154,7 +196,8 @@ export function Sidebar() {
           </IconButton>
         </div>
 
-        <nav className="space-y-1 px-2">
+        {/* On medium/tablet screens, NavigationRail already provides primary destinations. */}
+        <nav aria-label={t('a11y.primaryNav')} className="space-y-1 px-2 sm:hidden lg:block">
           <NavItem
             to="/"
             icon={<Inbox size={16} strokeWidth={1.5} />}
@@ -181,7 +224,7 @@ export function Sidebar() {
           />
         </nav>
 
-        <div className="mt-6 flex items-center justify-between px-4 pb-2">
+        <div className="mt-4 flex items-center justify-between px-4 pb-2 lg:mt-6">
           <span className="text-xs font-medium text-subtle">
             {t('sidebar.feeds')}
           </span>
@@ -205,9 +248,9 @@ export function Sidebar() {
 
           {folders.map((folder) => {
             const list = grouped.byFolder.get(folder.id) ?? []
-            if (list.length === 0) return null
             const collapsed = collapsedFolders.has(folder.id)
             const isOver = drag.folderOver === folder.id
+            const folderUnread = list.reduce((sum, item) => sum + (perFeed.get(item.id) ?? 0), 0)
             return (
               <div key={folder.id} className="mb-2">
                 <button
@@ -224,7 +267,8 @@ export function Sidebar() {
                   data-folder-row={folder.id}
                   aria-expanded={!collapsed}
                   className={cn(
-                    'flex h-8 w-full items-center gap-2 rounded-md px-2 text-xs font-medium text-muted transition-colors hover:bg-hover',
+                    'flex min-h-[var(--control-height-md)] w-full items-center gap-2 rounded-md px-2 text-xs font-semibold transition-colors hover:bg-hover',
+                    list.length === 0 ? 'font-medium text-subtle' : 'text-fg',
                     isOver && 'bg-accent-soft text-accent ring-1 ring-accent/40',
                   )}
                 >
@@ -236,9 +280,19 @@ export function Sidebar() {
                     />
                   </span>
                   <TruncatedTooltip text={folder.name} className="min-w-0 flex-1 truncate text-left" />
+                  {list.length === 0 ? (
+                    <span className="shrink-0 font-mono text-2xs tabular-nums text-subtle">0</span>
+                  ) : collapsed && folderUnread > 0 ? (
+                    <span className="shrink-0 font-mono text-xs font-normal tabular-nums text-subtle">
+                      {folderUnread > 99 ? '99+' : folderUnread}
+                    </span>
+                  ) : null}
                 </button>
-                {!collapsed && (
-                  <div className="mt-1 space-y-0.5" onDragLeave={() => drag.setDropTarget(null)}>
+                {!collapsed && list.length > 0 && (
+                  <div
+                    className="ml-4 mt-0.5 space-y-0.5 border-l border-line pl-2"
+                    onDragLeave={() => drag.setDropTarget(null)}
+                  >
                     {list.map(renderFeedRow)}
                   </div>
                 )}
@@ -253,52 +307,77 @@ export function Sidebar() {
           )}
         </div>
 
-        <footer className="app-safe-bottom space-y-1 border-t border-line p-2">
-          {refreshing.running ? (
-            <div className="px-2 py-2">
-              <div className="flex items-center gap-2 text-xs text-muted">
-                <Spinner size={14} className="text-accent" />
-                <span className="tabular-nums">
-                  {t('refresh.progress', { done: refreshing.done, total: refreshing.total })}
-                </span>
+        <footer className="app-safe-bottom border-t border-line">
+          <div className="space-y-1 px-3 py-2.5">
+            {!online && (
+              <div
+                role="status"
+                className="flex items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-1 text-2xs font-medium text-muted"
+              >
+                <WifiOff size={12} strokeWidth={1.5} className="shrink-0 text-subtle" aria-hidden="true" />
+                <span className="truncate">{t('offline.mode')}</span>
               </div>
-              <ProgressBar
-                size="thin"
-                className="mt-2"
-                value={refreshing.total ? (refreshing.done / refreshing.total) * 100 : 0}
-                aria-label={t('refresh.progress', { done: refreshing.done, total: refreshing.total })}
-              />
+            )}
+            {refreshing.running ? (
+              <div role="status" className="px-1 py-1.5">
+                <div className="flex items-center gap-2 text-xs text-muted">
+                  <Spinner size={14} className="text-accent" />
+                  <span className="tabular-nums">
+                    {t('refresh.progress', { done: refreshing.done, total: refreshing.total })}
+                  </span>
+                </div>
+                <ProgressBar
+                  size="thin"
+                  className="mt-2"
+                  value={refreshing.total ? (refreshing.done / refreshing.total) * 100 : 0}
+                  aria-label={t('refresh.progress', { done: refreshing.done, total: refreshing.total })}
+                />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void refreshAll()}
+                title={t('sidebar.refreshHint')}
+                className="flex min-h-[var(--control-height-md)] w-full items-center gap-2 rounded-md px-2 text-xs text-subtle transition-colors hover:bg-hover hover:text-fg disabled:opacity-45"
+                disabled={feeds.length === 0 || !online}
+              >
+                <span className="flex w-4 shrink-0 justify-center">
+                  <RefreshCw size={14} strokeWidth={1.5} />
+                </span>
+                <span className="truncate">
+                  {lastUpdated
+                    ? t('subs.feed.updated', { time: formatRelativeTime(lastUpdated, settings.locale) })
+                    : t('subs.feed.never')}
+                </span>
+              </button>
+            )}
+            <div className="flex items-center gap-1 sm:hidden lg:flex">
+              <button
+                type="button"
+                onClick={() => {
+                  setSettingsOpen(true)
+                  close()
+                }}
+                className="flex min-h-[var(--control-height-md)] min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-sm font-medium text-muted transition-colors hover:bg-hover hover:text-fg"
+              >
+                <span className="flex w-4 shrink-0 justify-center text-subtle">
+                  <Settings size={16} strokeWidth={1.5} />
+                </span>
+                <span className="truncate">{t('nav.settings')}</span>
+              </button>
+              {platform.capabilities.keyboardShortcuts && (
+                <IconButton
+                  size="sm"
+                  onClick={() => setShortcutsOpen(true)}
+                  className="hidden shrink-0 lg:inline-flex"
+                  aria-label={t('shortcuts.openHelp')}
+                  title={`${t('shortcuts.title')} (?)`}
+                >
+                  <HelpCircle size={15} strokeWidth={1.5} />
+                </IconButton>
+              )}
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => void refreshAll()}
-              className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-xs text-subtle transition-colors hover:bg-hover hover:text-fg disabled:opacity-45"
-              disabled={feeds.length === 0}
-            >
-              <span className="flex w-4 shrink-0 justify-center">
-                <RefreshCw size={14} strokeWidth={1.5} />
-              </span>
-              <span className="truncate">
-                {lastUpdated
-                  ? t('subs.feed.updated', { time: formatRelativeTime(lastUpdated, settings.locale) })
-                  : t('subs.feed.never')}
-              </span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              setSettingsOpen(true)
-              close()
-            }}
-            className="flex min-h-[var(--control-height-md)] w-full items-center gap-2 rounded-md px-2 text-sm font-medium text-muted transition-colors hover:bg-hover hover:text-fg"
-          >
-            <span className="flex w-4 shrink-0 justify-center text-subtle">
-              <Settings size={16} strokeWidth={1.5} />
-            </span>
-            {t('nav.settings')}
-          </button>
+          </div>
         </footer>
 
         {platform.capabilities.resizablePanes && !settings.sidebarHidden && (

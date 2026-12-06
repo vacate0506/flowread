@@ -17,8 +17,7 @@ export function createTauriDesktopAdapter(id: Extract<PlatformId, 'windows-tauri
     hoverTooltips: true,
     hoverActionBar: true,
     requiresServerConfig: false,
-    // Per user architecture requirement: disable reading keyboard shortcuts on Windows desktop.
-    keyboardShortcuts: id !== 'windows-tauri',
+    keyboardShortcuts: true,
     collapsiblePanes: true,
     resizablePanes: true,
     nativeSafeAreaTop: false,

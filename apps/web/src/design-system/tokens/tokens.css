@@ -13,13 +13,13 @@
   --font-family-mono: ui-monospace, SFMono-Regular, 'Cascadia Code', Menlo, Monaco, Consolas, monospace;
 
   /* Layer 1: Type scale (fine pointer default) */
-  --font-size-2xs: 0.625rem;   /* 10px - badges only */
+  --font-size-2xs: 0.6875rem;  /* 11px - badges & micro labels */
   --font-size-xs: 0.75rem;     /* 12px - metadata / captions */
   --font-size-sm: 0.8125rem;   /* 13px - sidebar / menus / excerpts */
   --font-size-base: 0.875rem;  /* 14px - article titles / inputs / buttons */
   --font-size-md: 1rem;        /* 16px - page & modal titles */
   --font-size-lg: 1.25rem;     /* 20px - welcome headline */
-  --font-size-xl: 1.5rem;      /* 24px - mobile/tablet article headline */
+  --font-size-xl: 1.75rem;     /* 28px - mobile/tablet article headline (1.25x over prose h2) */
   --font-size-2xl: 1.875rem;   /* 30px - desktop article headline */
 
   /* Layer 1: Motion & z-index layers */
@@ -45,6 +45,7 @@
   --header-height: 56px;
   --bottom-nav-height: 64px;
   --control-min-hit: 32px;
+  --control-min-hit-sm: 28px;
   --control-height-sm: 28px;
   --control-height-md: 36px;
   --control-height-lg: 40px;
@@ -55,56 +56,56 @@
   --surface: #ffffff;
   --sidebar: #f5f5f3;
   --elevated: #ffffff;
-  --overlay: rgb(24 24 23 / 0.36);
+  --overlay: rgb(24 24 23 / 0.48);
   --hover: rgb(24 24 23 / 0.045);
   --active: rgb(24 24 23 / 0.08);
   --selected: #f2f2ef;
 
   --fg: #181817;
   --muted: #52524e;
-  --subtle: #71716b;
+  --subtle: #63635d;
   --line: rgb(24 24 23 / 0.1);
   --line-strong: rgb(24 24 23 / 0.18);
+  --control-border: #85857e;
   --resize-handle: #b5b5ae;
   --resize-handle-hover: #52524e;
 
-  --accent: #c84700;
-  --accent-hover: #ae3d00;
-  --accent-soft: rgb(200 71 0 / 0.09);
+  --accent: #b84000;
+  --accent-hover: #9c3600;
+  --accent-soft: rgb(184 64 0 / 0.09);
   --accent-fg: #ffffff;
 
-  --danger: #dc2626;
-  --danger-soft: rgb(220 38 38 / 0.09);
-  --success: #16a34a;
-  --success-soft: rgb(22 163 74 / 0.09);
-  --warning: #b45309;
-  --warning-soft: rgb(180 83 9 / 0.09);
+  --danger: #c81e1e;
+  --danger-fg: #ffffff;
+  --danger-soft: rgb(200 30 30 / 0.09);
+  --success: #15803d;
+  --success-soft: rgb(21 128 61 / 0.08);
+  --warning: #9a4708;
+  --warning-soft: rgb(154 71 8 / 0.09);
 
   --code-bg: #f3f3f0;
   --translation-fg: #3f3f3c;
+  --prose-img-bg: var(--hover);
 
   /* Feed fallback avatar lightness (muted, harmonizes with neutral shell) */
   --feed-badge-bg-s: 28%;
   --feed-badge-bg-l: 92%;
   --feed-badge-fg-s: 34%;
-  --feed-badge-fg-l: 34%;
+  --feed-badge-fg-l: 30%;
 
   /* Elevation shadows (soft neutral) */
   --elevation-xs: 0 1px 2px rgb(0 0 0 / 0.05);
   --elevation-sm: 0 2px 6px rgb(0 0 0 / 0.05);
   --elevation-md: 0 8px 24px rgb(0 0 0 / 0.06);
   --elevation-lg: 0 16px 40px rgb(0 0 0 / 0.1);
-
-  --glass-bg: var(--bg);
-  --glass-blur: none;
 }
 
 [data-theme='dark'] {
   --bg: #141415;
   --bg-subtle: #171719;
-  --surface: #19191b;
+  --surface: #1b1b1e;
   --sidebar: #0f0f10;
-  --elevated: #202023;
+  --elevated: #232327;
   --overlay: rgb(0 0 0 / 0.58);
   --hover: rgb(237 237 237 / 0.055);
   --active: rgb(237 237 237 / 0.095);
@@ -112,9 +113,10 @@
 
   --fg: #ededed;
   --muted: #a1a1a6;
-  --subtle: #85858b;
+  --subtle: #94949b;
   --line: rgb(237 237 237 / 0.09);
   --line-strong: rgb(237 237 237 / 0.16);
+  --control-border: #72727a;
   --resize-handle: #45454b;
   --resize-handle-hover: #a1a1a6;
 
@@ -123,8 +125,9 @@
   --accent-soft: rgb(240 108 36 / 0.13);
   --accent-fg: #141415;
 
-  --danger: #e5484d;
-  --danger-soft: rgb(229 72 77 / 0.14);
+  --danger: #f5757a;
+  --danger-fg: #141415;
+  --danger-soft: rgb(245 117 122 / 0.12);
   --success: #4cc38a;
   --success-soft: rgb(76 195 138 / 0.14);
   --warning: #e5a93c;
@@ -132,6 +135,7 @@
 
   --code-bg: #1f1f22;
   --translation-fg: #b8b8be;
+  --prose-img-bg: color-mix(in srgb, var(--fg) 7%, var(--surface));
 
   --feed-badge-bg-s: 22%;
   --feed-badge-bg-l: 22%;
@@ -143,9 +147,6 @@
   --elevation-sm: 0 2px 8px rgb(0 0 0 / 0.24), inset 0 1px 0 rgb(255 255 255 / 0.06);
   --elevation-md: 0 8px 24px rgb(0 0 0 / 0.36), inset 0 1px 0 rgb(255 255 255 / 0.07);
   --elevation-lg: 0 16px 40px rgb(0 0 0 / 0.48), inset 0 1px 0 rgb(255 255 255 / 0.08);
-
-  --glass-bg: var(--bg);
-  --glass-blur: none;
 }
 
 /* Layer 3: Platform & Pointer Overrides */
@@ -157,12 +158,10 @@
   --font-family-mono: 'Cascadia Code', Consolas, ui-monospace, monospace;
 }
 
-/* Android Material 3 typography, touch ergonomics & WebView GPU optimization */
+/* Android Material 3 typography & touch ergonomics */
 [data-platform='android-tauri'] {
   --font-family-sans: 'Roboto', 'Noto Sans SC', 'HarmonyOS Sans SC', system-ui, sans-serif;
   --font-family-mono: 'Roboto Mono', ui-monospace, monospace;
-  --glass-bg: color-mix(in srgb, var(--surface) 96%, transparent);
-  --glass-blur: none;
 }
 
 /* Coarse pointer (Android / touch devices): Material 3 touch target & legibility */
@@ -170,8 +169,10 @@
   --font-size-2xs: 0.6875rem;  /* 11px */
   --font-size-sm: 0.875rem;    /* 14px */
   --font-size-base: 0.9375rem; /* 15px */
-  --font-size-2xl: 1.625rem;   /* 26px */
+  --font-size-md: 1.25rem;     /* 20px - clear 1.33x step over 15px article titles */
+  --font-size-xl: 1.75rem;     /* 28px - mobile/tablet article headline (1.25x over prose h2) */
   --control-min-hit: 44px;
+  --control-min-hit-sm: 44px;
   --control-height-sm: 36px;
   --control-height-md: 44px;
   --control-height-lg: 48px;
@@ -194,11 +195,13 @@
   --color-subtle: var(--subtle);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-control-border: var(--control-border);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);
   --color-accent-fg: var(--accent-fg);
   --color-danger: var(--danger);
+  --color-danger-fg: var(--danger-fg);
   --color-danger-soft: var(--danger-soft);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);

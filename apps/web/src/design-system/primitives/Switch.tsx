@@ -1,4 +1,4 @@
-import { cn } from '../../lib/utils'
+import { cn } from '../../lib/cn'
 
 export interface SwitchProps {
   checked: boolean
@@ -29,12 +29,12 @@ export function Switch({ checked, onChange, label, description, disabled = false
         onClick={() => onChange(!checked)}
         className={cn(
           'relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors duration-[var(--duration-normal)] ease-[var(--ease-standard)]',
-          checked ? 'bg-accent' : 'bg-line-strong',
+          checked ? 'bg-accent' : 'bg-control-border',
         )}
       >
         <span
           className={cn(
-            'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-xs transition-transform duration-[var(--duration-normal)] ease-[var(--ease-standard)]',
+            'absolute top-0.5 h-5 w-5 rounded-full bg-surface shadow-xs transition-transform duration-[var(--duration-normal)] ease-[var(--ease-standard)]',
             checked ? 'translate-x-5 left-0.5' : 'translate-x-0 left-0.5',
           )}
         />

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Menu, Plus } from 'lucide-react'
-import { cn } from '../../lib/utils'
+import { useT } from '../../lib/useT'
+import { cn } from '../../lib/cn'
 import { IconButton } from '../primitives'
 import type { NavDestination } from './BottomNavBar'
 
@@ -25,36 +26,46 @@ export function NavigationRail({
   addFeedLabel,
   footerItem,
 }: NavigationRailProps) {
+  const t = useT()
+  const drawerLabel = openDrawerLabel || t('a11y.sidebar')
   return (
     <nav
-      aria-label="Primary navigation"
-      className="app-safe-top hidden w-[var(--rail-width)] shrink-0 flex-col items-center border-r border-line bg-sidebar py-3 sm:flex lg:hidden"
+      aria-label={t('a11y.primaryNav')}
+      className="app-safe-top app-safe-bottom hidden w-[var(--rail-width)] shrink-0 flex-col border-r border-line bg-sidebar sm:flex lg:hidden"
     >
-      <IconButton onClick={onOpenDrawer} size="lg" aria-label={openDrawerLabel} title={openDrawerLabel}>
-        <Menu size={18} strokeWidth={1.5} />
-      </IconButton>
+      <div className="flex min-h-0 flex-1 flex-col items-center py-3">
+        <IconButton
+          onClick={onOpenDrawer}
+          size="lg"
+          className="h-11 w-11"
+          aria-label={drawerLabel}
+          title={drawerLabel}
+        >
+          <Menu size={18} strokeWidth={1.5} />
+        </IconButton>
 
-      <button
-        type="button"
-        onClick={onAddFeed}
-        aria-label={addFeedLabel}
-        title={addFeedLabel}
-        className="mt-3 flex h-10 w-10 items-center justify-center rounded-md bg-accent text-accent-fg shadow-xs transition-[background-color,transform] duration-[var(--duration-fast)] hover:bg-accent-hover active:scale-[0.98]"
-      >
-        <Plus size={18} strokeWidth={1.5} />
-      </button>
+        <button
+          type="button"
+          onClick={onAddFeed}
+          aria-label={addFeedLabel}
+          title={addFeedLabel}
+          className="mt-3 flex h-11 w-11 items-center justify-center rounded-md bg-accent text-accent-fg shadow-xs transition-[background-color,transform] duration-[var(--duration-fast)] hover:bg-accent-hover active:scale-[0.98]"
+        >
+          <Plus size={18} strokeWidth={1.5} />
+        </button>
 
-      <div className="mt-6 flex w-full flex-1 flex-col items-center gap-2 px-1">
-        {items.map((item) => (
-          <RailItem key={item.id} item={item} />
-        ))}
-      </div>
-
-      {footerItem && (
-        <div className="app-safe-bottom mt-auto flex w-full flex-col items-center px-1 pt-2">
-          <RailItem item={footerItem} />
+        <div className="mt-6 flex w-full flex-1 flex-col items-center gap-2 px-1">
+          {items.map((item) => (
+            <RailItem key={item.id} item={item} />
+          ))}
         </div>
-      )}
+
+        {footerItem && (
+          <div className="mt-auto flex w-full flex-col items-center px-1 pt-2">
+            <RailItem item={footerItem} />
+          </div>
+        )}
+      </div>
     </nav>
   )
 }

@@ -1,5 +1,5 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
-import { cn } from '../../lib/utils'
+import { cn } from '../../lib/cn'
 import { Spinner } from './Spinner'
 
 export type ButtonVariant = 'primary' | 'outline' | 'ghost' | 'danger'
@@ -18,7 +18,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-accent-fg hover:bg-accent-hover shadow-xs',
   outline: 'border border-line-strong bg-transparent text-fg hover:bg-hover',
   ghost: 'bg-transparent text-fg hover:bg-hover',
-  danger: 'bg-danger text-white hover:opacity-90 shadow-xs',
+  danger: 'bg-danger text-danger-fg hover:opacity-90 shadow-xs',
 }
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

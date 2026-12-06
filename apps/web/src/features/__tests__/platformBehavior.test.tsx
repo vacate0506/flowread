@@ -57,14 +57,14 @@ function ShortcutHarness({
 }
 
 describe('Cross-platform UI behavior isolation', () => {
-  it('disables timeline keyboard shortcuts on Windows Tauri and Android Tauri, enables them on Web desktop', () => {
+  it('disables timeline keyboard shortcuts on Android Tauri, enables them on Windows Tauri and Web desktop', () => {
     const onSelect = vi.fn()
     const onOpenSearch = vi.fn()
     const onToggleStar = vi.fn()
 
-    const win = createTauriDesktopAdapter('windows-tauri')
+    const android = createTauriAndroidAdapter()
     const { rerender } = render(
-      <PlatformProvider adapter={win}>
+      <PlatformProvider adapter={android}>
         <ShortcutHarness onSelect={onSelect} onOpenSearch={onOpenSearch} onToggleStar={onToggleStar} />
       </PlatformProvider>,
     )
@@ -75,14 +75,16 @@ describe('Cross-platform UI behavior isolation', () => {
     expect(onToggleStar).not.toHaveBeenCalled()
     expect(onOpenSearch).not.toHaveBeenCalled()
 
-    const android = createTauriAndroidAdapter()
+    const win = createTauriDesktopAdapter('windows-tauri')
     rerender(
-      <PlatformProvider adapter={android}>
+      <PlatformProvider adapter={win}>
         <ShortcutHarness onSelect={onSelect} onOpenSearch={onOpenSearch} onToggleStar={onToggleStar} />
       </PlatformProvider>,
     )
-    fireEvent.keyDown(window, { key: 'j' })
-    expect(onSelect).not.toHaveBeenCalled()
+    fireEvent.keyDown(window, { key: 's' })
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    expect(onToggleStar).toHaveBeenCalledWith('art-1')
+    expect(onOpenSearch).toHaveBeenCalledTimes(1)
 
     const web = createWebAdapter('fine')
     rerender(
@@ -92,11 +94,11 @@ describe('Cross-platform UI behavior isolation', () => {
     )
     fireEvent.keyDown(window, { key: 's' })
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
-    expect(onToggleStar).toHaveBeenCalledWith('art-1')
-    expect(onOpenSearch).toHaveBeenCalledTimes(1)
+    expect(onToggleStar).toHaveBeenCalledTimes(2)
+    expect(onOpenSearch).toHaveBeenCalledTimes(2)
   })
 
-  it('renders explicit touch action button on Android and hover toolbar on Windows', () => {
+  it('renders explicit touch action button on Android and hover toolbar (plus narrow-screen fallback) on Windows', () => {
     const android = createTauriAndroidAdapter()
     const { rerender } = render(
       <MemoryRouter>
@@ -112,7 +114,7 @@ describe('Cross-platform UI behavior isolation', () => {
       </MemoryRouter>,
     )
     expect(screen.getByRole('button', { name: '更多操作' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: '摘要帖子' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'AI 摘要' })).toBeNull()
 
     const win = createTauriDesktopAdapter('windows-tauri')
     rerender(
@@ -128,8 +130,9 @@ describe('Cross-platform UI behavior isolation', () => {
         </PlatformProvider>
       </MemoryRouter>,
     )
-    expect(screen.queryByRole('button', { name: '更多操作' })).toBeNull()
-    expect(screen.getByRole('button', { name: '摘要帖子' })).toBeTruthy()
+    // Narrow-screen fallback overflow button carries sm:hidden so <640px desktop windows retain actions
+    expect(screen.getByRole('button', { name: '更多操作' }).className).toContain('sm:hidden')
+    expect(screen.getByRole('button', { name: 'AI 摘要' })).toBeTruthy()
   })
 
   it('ReaderMobileBar triggers previous/next article navigation and disables boundary buttons', () => {

@@ -1,5 +1,5 @@
-import { parseTranslationLine, stripHtml } from '@flowread/shared'
-import type { ArticleTranslation } from '../../types'
+import { parseTranslationLine, stripHtml, type SummaryMode } from '@flowread/shared'
+import type { AiSummary, ArticleTranslation } from '../../types'
 import { getRepository } from '../../lib/repository'
 import * as api from '../../lib/api'
 import { ApiError } from '../../lib/api'
@@ -22,15 +22,20 @@ export const createAiSlice: StoreSlice<AiSlice> = (set, get) => ({
     if (!article) return
     if (!settings.ai.baseUrl.trim() || !settings.ai.model.trim() || aiNeedsKey(settings.ai)) {
       get().toast(t('ai.needConfig'), 'error')
-      get().setSettingsOpen(true)
+      get().setSettingsOpen(true, 'settings-ai')
       return
     }
     aiAbort?.abort()
-    aiAbort = new AbortController()
+    const controller = new AbortController()
+    aiAbort = controller
     set({ ai: { articleId, status: 'running', mode, text: '', model: settings.ai.model } })
 
     try {
       const html = await get().ensureFullText(articleId)
+      if (controller.signal.aborted) {
+        set((state) => (state.ai.articleId === articleId && aiAbort === controller ? { ai: { ...state.ai, status: 'idle' } } : state))
+        return
+      }
       const content = stripHtml(html)
       await api.summarizeStream(
         {
@@ -44,32 +49,47 @@ export const createAiSlice: StoreSlice<AiSlice> = (set, get) => ({
           apiBase: settings.apiBase,
           ai: settings.ai,
           proxy: proxyForAi(settings),
-          signal: aiAbort.signal,
+          signal: controller.signal,
           onDelta: (chunk) =>
             set((state) =>
               state.ai.articleId === articleId ? { ai: { ...state.ai, text: state.ai.text + chunk } } : state,
             ),
         },
       )
+      if (controller.signal.aborted) {
+        set((state) => (state.ai.articleId === articleId && aiAbort === controller ? { ai: { ...state.ai, status: 'idle' } } : state))
+        return
+      }
       const text = get().ai.articleId === articleId ? get().ai.text.trim() : ''
       if (!text) return
-      const summary = {
+      const summary: AiSummary = {
         text,
         mode,
         model: settings.ai.model,
         language: settings.aiLanguage,
         createdAt: Date.now(),
       }
-      await (await getRepository()).updateArticle(articleId, { aiSummary: summary })
+      const latest = get().articles.find((candidate) => candidate.id === articleId)
+      const existingSummaries: Partial<Record<SummaryMode, AiSummary>> = {
+        ...(latest?.aiSummary ? { [latest.aiSummary.mode]: latest.aiSummary } : {}),
+        ...(latest?.aiSummaries ?? {}),
+      }
+      const aiSummaries: Partial<Record<SummaryMode, AiSummary>> = {
+        ...existingSummaries,
+        [mode]: summary,
+      }
+      await (await getRepository()).updateArticle(articleId, { aiSummary: summary, aiSummaries })
       set((state) => ({
         articles: state.articles.map((candidate) =>
-          candidate.id === articleId ? { ...candidate, aiSummary: summary } : candidate,
+          candidate.id === articleId ? { ...candidate, aiSummary: summary, aiSummaries } : candidate,
         ),
         ...(state.ai.articleId === articleId ? { ai: { ...state.ai, status: 'done' as const } } : {}),
       }))
     } catch (error) {
-      if ((error as Error).name === 'AbortError') {
-        set((state) => (state.ai.articleId === articleId ? { ai: { ...state.ai, status: 'idle' } } : state))
+      if ((error as Error).name === 'AbortError' || controller.signal.aborted) {
+        set((state) =>
+          state.ai.articleId === articleId && aiAbort === controller ? { ai: { ...state.ai, status: 'idle' } } : state,
+        )
         return
       }
       const message = error instanceof ApiError ? error.message : (error as Error).message
@@ -90,7 +110,7 @@ export const createAiSlice: StoreSlice<AiSlice> = (set, get) => ({
     if (!article) return
     if (!settings.ai.baseUrl.trim() || !settings.ai.model.trim() || aiNeedsKey(settings.ai)) {
       get().toast(t('translate.needConfig'), 'error')
-      get().setSettingsOpen(true)
+      get().setSettingsOpen(true, 'settings-ai')
       return
     }
     const fullHtml = article.extractedHtml ?? article.contentHtml
@@ -101,9 +121,11 @@ export const createAiSlice: StoreSlice<AiSlice> = (set, get) => ({
     }
 
     translateAbort?.abort()
-    translateAbort = new AbortController()
+    const controller = new AbortController()
+    translateAbort = controller
     const existing = article.translations?.[targetLanguage]
     const map: Record<string, string> = { ...(existing?.blocks ?? {}) }
+    const initialCount = Object.keys(map).length
     const total = prepared.blocks.length + 1
     set({
       translate: {
@@ -111,8 +133,9 @@ export const createAiSlice: StoreSlice<AiSlice> = (set, get) => ({
         targetLanguage,
         mode,
         status: 'running',
-        doneBlocks: Object.keys(map).length,
+        doneBlocks: initialCount,
         totalBlocks: total,
+        streamingBlocks: { ...map },
       },
     })
 
@@ -137,9 +160,24 @@ export const createAiSlice: StoreSlice<AiSlice> = (set, get) => ({
       return groups
     })
 
-    const persist = async (): Promise<void> => {
+    const persistRepositoryOnly = async (): Promise<void> => {
+      if (Object.keys(map).length === 0) return
       const translation: ArticleTranslation = {
-        blocks: map,
+        blocks: { ...map },
+        model: settings.ai.model,
+        targetLanguage,
+        createdAt: Date.now(),
+      }
+      const latest = get().articles.find((candidate) => candidate.id === articleId)
+      await (await getRepository()).updateArticle(articleId, {
+        translations: { ...(latest?.translations ?? {}), [targetLanguage]: translation },
+      })
+    }
+
+    const commitToStore = async (): Promise<void> => {
+      if (Object.keys(map).length === 0) return
+      const translation: ArticleTranslation = {
+        blocks: { ...map },
         model: settings.ai.model,
         targetLanguage,
         createdAt: Date.now(),
@@ -159,6 +197,7 @@ export const createAiSlice: StoreSlice<AiSlice> = (set, get) => ({
 
     try {
       for (const batch of batches) {
+        if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError')
         let buffer = ''
         await api.translateStream(
           { blocks: batch, targetLanguage, title: article.title },
@@ -166,7 +205,7 @@ export const createAiSlice: StoreSlice<AiSlice> = (set, get) => ({
             apiBase: settings.apiBase,
             ai: settings.ai,
             proxy: proxyForAi(settings),
-            signal: translateAbort.signal,
+            signal: controller.signal,
             onDelta: (chunk) => {
               buffer += chunk.replace(/\r/g, '')
               const lines = buffer.split('\n')
@@ -179,46 +218,88 @@ export const createAiSlice: StoreSlice<AiSlice> = (set, get) => ({
                 changed = true
               }
               if (!changed) return
-              const latest = get().articles.find((candidate) => candidate.id === articleId)
-              const translation: ArticleTranslation = {
-                blocks: { ...map },
-                model: settings.ai.model,
-                targetLanguage,
-                createdAt: Date.now(),
-              }
-              set((state) => ({
-                translate: {
-                  ...state.translate,
-                  doneBlocks: Object.keys(map).length,
-                  status: 'running',
-                },
-                articles: state.articles.map((candidate) =>
-                  candidate.id === articleId
-                    ? {
-                        ...candidate,
-                        translations: { ...(latest?.translations ?? {}), [targetLanguage]: translation },
-                      }
-                    : candidate,
-                ),
-              }))
+              set((state) =>
+                state.translate.articleId === articleId && translateAbort === controller
+                  ? {
+                      translate: {
+                        ...state.translate,
+                        doneBlocks: Object.keys(map).length,
+                        status: 'running',
+                        streamingBlocks: { ...map },
+                      },
+                    }
+                  : state,
+              )
             },
           },
         )
         const lastLine = parseTranslationLine(buffer)
-        if (lastLine) map[String(lastLine.index)] = lastLine.text
-        await persist()
+        if (lastLine) {
+          map[String(lastLine.index)] = lastLine.text
+          set((state) =>
+            state.translate.articleId === articleId && translateAbort === controller
+              ? {
+                  translate: {
+                    ...state.translate,
+                    doneBlocks: Object.keys(map).length,
+                    streamingBlocks: { ...map },
+                  },
+                }
+              : state,
+          )
+        }
+        if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError')
+        await persistRepositoryOnly()
       }
 
-      set((state) => ({
-        translate: { ...state.translate, status: 'done', doneBlocks: Object.keys(map).length },
-      }))
+      if (Object.keys(map).length > initialCount) {
+        await commitToStore()
+      }
+      set((state) =>
+        state.translate.articleId === articleId && translateAbort === controller
+          ? {
+              translate: {
+                ...state.translate,
+                status: 'done',
+                doneBlocks: Object.keys(map).length,
+                streamingBlocks: undefined,
+              },
+            }
+          : state,
+      )
     } catch (error) {
-      if ((error as Error).name === 'AbortError') {
-        set((state) => ({ translate: { ...state.translate, status: 'idle' } }))
+      if (Object.keys(map).length > initialCount) {
+        await commitToStore()
+      }
+      if ((error as Error).name === 'AbortError' || controller.signal.aborted) {
+        set((state) =>
+          state.translate.articleId === articleId && translateAbort === controller
+            ? {
+                translate: {
+                  ...state.translate,
+                  status: 'idle',
+                  doneBlocks: Object.keys(map).length,
+                  streamingBlocks: undefined,
+                },
+              }
+            : state,
+        )
         return
       }
       const message = error instanceof ApiError ? error.message : (error as Error).message
-      set((state) => ({ translate: { ...state.translate, status: 'error', error: message } }))
+      set((state) =>
+        state.translate.articleId === articleId && translateAbort === controller
+          ? {
+              translate: {
+                ...state.translate,
+                status: 'error',
+                error: message,
+                doneBlocks: Object.keys(map).length,
+                streamingBlocks: undefined,
+              },
+            }
+          : state,
+      )
       get().toast(`${t('translate.error')}: ${message}`, 'error')
     }
   },
@@ -233,12 +314,17 @@ export const createAiSlice: StoreSlice<AiSlice> = (set, get) => ({
       articles: state.articles.map((candidate) =>
         candidate.id === articleId ? { ...candidate, translations } : candidate,
       ),
-      translate: { ...state.translate, status: 'idle', doneBlocks: 0, totalBlocks: 0 },
+      translate: { ...state.translate, status: 'idle', doneBlocks: 0, totalBlocks: 0, streamingBlocks: undefined },
     }))
   },
 
   stopTranslation: () => {
+    const { translate } = get()
+    const wasRunning = translate.status === 'running'
     translateAbort?.abort()
+    if (wasRunning) {
+      get().toast(t('translate.stopped'))
+    }
   },
 
   setTranslateMode: (mode) => set((state) => ({ translate: { ...state.translate, mode } })),

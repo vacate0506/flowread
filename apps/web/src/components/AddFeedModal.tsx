@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AlertCircle, Plus } from 'lucide-react'
 import { useAppStore } from '../lib/store'
@@ -28,6 +28,8 @@ export function AddFeedModal() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const handleClose = useCallback(() => setOpen(false), [setOpen])
+
   useEffect(() => {
     if (open) {
       setUrl('')
@@ -49,7 +51,7 @@ export function AddFeedModal() {
     try {
       const result = await addFeed(target, folderId || undefined, useProxy)
       toast(t('add.success', { name: result.feed.title, n: result.count }), 'success')
-      setOpen(false)
+      handleClose()
       navigate(`/feed/${result.feed.id}`)
     } catch (submitError) {
       setError((submitError as Error).message || t('add.fail'))
@@ -61,14 +63,14 @@ export function AddFeedModal() {
   return (
     <Modal
       open={open}
-      onClose={() => setOpen(false)}
+      onClose={handleClose}
       closeLabel={t('common.close')}
       title={t('add.title')}
       subtitle={t('add.subtitle')}
       width="sm"
       footer={
         <>
-          <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
+          <Button variant="ghost" size="sm" onClick={handleClose}>
             {t('common.cancel')}
           </Button>
           <Button
@@ -94,8 +96,10 @@ export function AddFeedModal() {
         </label>
         <Input
           id="feed-url"
+          data-autofocus
           value={url}
           error={Boolean(error)}
+          aria-describedby={error ? 'add-feed-error' : undefined}
           onChange={(event) => {
             setUrl(event.target.value)
             setError(null)
@@ -135,8 +139,12 @@ export function AddFeedModal() {
         )}
 
         {error && (
-          <div className="mt-3 flex items-start gap-2 rounded-md bg-danger-soft px-3 py-2 text-xs leading-relaxed text-danger">
-            <AlertCircle size={14} className="mt-0.5 shrink-0" />
+          <div
+            id="add-feed-error"
+            role="alert"
+            className="mt-3 flex items-start gap-2 rounded-md bg-danger-soft px-3 py-2 text-xs leading-relaxed text-danger"
+          >
+            <AlertCircle size={14} strokeWidth={1.5} className="mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
@@ -145,15 +153,16 @@ export function AddFeedModal() {
           <p className="mb-2 text-xs font-medium text-subtle">{t('add.samples')}</p>
           <div className="grid grid-cols-2 gap-2">
             {SAMPLES.map((sample) => (
-              <button
+              <Button
                 key={sample.url}
-                type="button"
+                variant="outline"
+                size="sm"
                 disabled={busy}
                 onClick={() => void submit(sample.url)}
-                className="flex min-h-[var(--control-height-sm)] items-center gap-2 rounded-md border border-line px-3 py-1.5 text-left text-xs text-muted transition-colors hover:border-line-strong hover:bg-hover hover:text-fg disabled:opacity-45"
+                className="w-full justify-start text-muted hover:text-fg"
               >
                 <span className="truncate">{t(sample.labelKey)}</span>
-              </button>
+              </Button>
             ))}
           </div>
         </div>

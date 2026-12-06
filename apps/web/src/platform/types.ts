@@ -12,7 +12,7 @@ export interface PlatformCapabilities {
   hoverActionBar: boolean
   /** Whether the user needs to configure an external FlowRead HTTP server (web only). */
   requiresServerConfig: boolean
-  /** App-level reading keyboard shortcuts (disabled on Windows Tauri & Android). */
+  /** App-level reading keyboard shortcuts (enabled on desktop & web fine pointer; disabled on Android/touch). */
   keyboardShortcuts: boolean
   /** Whether desktop collapsible sidebar/list pane controls are shown. */
   collapsiblePanes: boolean

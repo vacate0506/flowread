@@ -7,25 +7,6 @@ export const BREAKPOINTS = {
   wide: 1440,
 } as const
 
-export const ICON_SIZE = {
-  xs: 12,
-  sm: 14,
-  md: 16,
-  lg: 20,
-  xl: 24,
-} as const
-
-export const Z_INDEX = {
-  sticky: 10,
-  header: 20,
-  nav: 30,
-  backdrop: 40,
-  modal: 50,
-  popover: 60,
-  toast: 70,
-  tooltip: 80,
-} as const
-
 export function resolveLayoutMode(width: number): LayoutMode {
   if (width >= BREAKPOINTS.wide) return 'wide'
   if (width >= BREAKPOINTS.expanded) return 'expanded'

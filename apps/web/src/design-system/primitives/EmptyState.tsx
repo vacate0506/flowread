@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cn } from '../../lib/utils'
+import { cn } from '../../lib/cn'
 
 export interface EmptyStateProps {
   icon?: ReactNode
@@ -17,7 +17,7 @@ export function EmptyState({ icon, title, description, action, className }: Empt
           {icon}
         </div>
       )}
-      <h3 className="text-md font-medium text-fg">{title}</h3>
+      <h2 className="text-md font-medium text-fg">{title}</h2>
       {description && <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted">{description}</p>}
       {action && <div className="mt-6 flex flex-wrap items-center justify-center gap-2">{action}</div>}
     </div>

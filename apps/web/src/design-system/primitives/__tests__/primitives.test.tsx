@@ -8,6 +8,9 @@ import {
   Checkbox,
   ConfirmDialog,
   ContextMenu,
+  EmptyState,
+  FeedAvatar,
+  FloatingPanel,
   IconButton,
   Input,
   Modal,
@@ -21,6 +24,7 @@ import {
   ToastViewport,
   TruncatedTooltip,
 } from '../index'
+import { SettingsLayout } from '../../patterns'
 import {
   PlatformProvider,
   createTauriAndroidAdapter,
@@ -56,8 +60,8 @@ describe('Design System Primitives', () => {
     expect(onClick).toHaveBeenCalledTimes(1)
   })
 
-  it('IconButton sets aria-pressed and data-active when active', () => {
-    render(
+  it('IconButton sets aria-pressed and data-active when active, and supports explicit pressed={false}', () => {
+    const { rerender } = render(
       <IconButton aria-label="Star" active>
         ★
       </IconButton>,
@@ -65,6 +69,14 @@ describe('Design System Primitives', () => {
     const btn = screen.getByRole('button', { name: 'Star' })
     expect(btn.getAttribute('aria-pressed')).toBe('true')
     expect(btn.dataset.active).toBe('true')
+
+    rerender(
+      <IconButton aria-label="Star" pressed={false}>
+        ★
+      </IconButton>,
+    )
+    expect(btn.getAttribute('aria-pressed')).toBe('false')
+    expect(btn.dataset.active).toBeUndefined()
   })
 
   it('SearchInput shows clear button when value is non-empty and clears on click', async () => {
@@ -157,6 +169,58 @@ describe('Design System Primitives', () => {
     expect(onClose).toHaveBeenCalledTimes(2)
   })
 
+  it('Modal handles nested LIFO Escape, preserves focus across onClose updates, and supports ariaLabel when hideHeader', () => {
+    const onCloseOuter = vi.fn()
+    const onCloseInner = vi.fn()
+    const { rerender } = render(
+      <>
+        <Modal open hideHeader ariaLabel="Settings modal" onClose={onCloseOuter}>
+          <input aria-label="API Key" />
+        </Modal>
+        <Modal open title="Confirm" onClose={onCloseInner}>
+          <button type="button">OK</button>
+        </Modal>
+      </>,
+    )
+
+    const dialogs = screen.getAllByRole('dialog')
+    expect(dialogs[0]?.getAttribute('aria-label')).toBe('Settings modal')
+    expect(document.body.style.overflow).toBe('hidden')
+
+    // Escape closes ONLY the topmost (inner) modal
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onCloseInner).toHaveBeenCalledTimes(1)
+    expect(onCloseOuter).not.toHaveBeenCalled()
+
+    // Close inner, keep outer open: body overflow remains locked
+    rerender(
+      <>
+        <Modal open hideHeader ariaLabel="Settings modal" onClose={() => onCloseOuter()}>
+          <input aria-label="API Key" />
+        </Modal>
+        <Modal open={false} title="Confirm" onClose={onCloseInner}>
+          <button type="button">OK</button>
+        </Modal>
+      </>,
+    )
+    expect(document.body.style.overflow).toBe('hidden')
+
+    // Focus input inside outer modal and rerender with a brand new onClose closure — focus must NOT be yanked
+    const input = screen.getByLabelText('API Key')
+    input.focus()
+    expect(document.activeElement).toBe(input)
+    rerender(
+      <Modal open hideHeader ariaLabel="Settings modal" onClose={() => onCloseOuter()}>
+        <input aria-label="API Key" />
+      </Modal>,
+    )
+    expect(document.activeElement).toBe(input)
+
+    // Now Escape closes outer modal
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onCloseOuter).toHaveBeenCalledTimes(1)
+  })
+
   it('ConfirmDialog triggers onConfirm and onClose', async () => {
     const onConfirm = vi.fn()
     const onClose = vi.fn()
@@ -209,6 +273,54 @@ describe('Design System Primitives', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it('ContextMenu renders menuitemcheckbox for checked items and ignores internal scroll', () => {
+    const onClose = vi.fn()
+    render(
+      <ContextMenu
+        open
+        x={40}
+        y={200}
+        placement="top"
+        onClose={onClose}
+        sections={[
+          {
+            items: [
+              { id: 'proxy', label: 'Use proxy', checked: true, onSelect: () => undefined },
+              { id: 'other', label: 'Other', checked: false, onSelect: () => undefined },
+            ],
+          },
+        ]}
+      />,
+    )
+    const checkboxes = screen.getAllByRole('menuitemcheckbox')
+    expect(checkboxes).toHaveLength(2)
+    expect(checkboxes[0]?.getAttribute('aria-checked')).toBe('true')
+    expect(checkboxes[1]?.getAttribute('aria-checked')).toBe('false')
+
+    // Scrolling inside the menu must NOT close it
+    fireEvent.scroll(screen.getByRole('menu'))
+    expect(onClose).not.toHaveBeenCalled()
+
+    // Scrolling outside DOES close it
+    fireEvent.scroll(document)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('FloatingPanel ignores internal scroll and sets role="dialog" with ariaLabel', () => {
+    const onClose = vi.fn()
+    render(
+      <FloatingPanel open x={100} y={100} ariaLabel="Summary card" onClose={onClose}>
+        <div data-testid="panel-scroll">Scrollable content</div>
+      </FloatingPanel>,
+    )
+    const dialog = screen.getByRole('dialog', { name: 'Summary card' })
+    expect(dialog).toBeTruthy()
+    fireEvent.scroll(screen.getByTestId('panel-scroll'))
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent.scroll(document)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   it('TruncatedTooltip respects platform hoverTooltips capability', () => {
     vi.useFakeTimers()
     const android = createTauriAndroidAdapter()
@@ -234,17 +346,46 @@ describe('Design System Primitives', () => {
     act(() => {
       vi.advanceTimersByTime(400)
     })
-    expect(screen.getByRole('tooltip').textContent).toBe('Very long feed title')
+    const tooltip = screen.getByRole('tooltip')
+    expect(tooltip.textContent).toBe('Very long feed title')
+    const trigger = screen.getAllByText('Very long feed title').find((el) => el.tagName === 'SPAN')
+    expect(trigger?.getAttribute('aria-describedby')).toBe(tooltip.id)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('tooltip')).toBeNull()
   })
 
-  it('renders Badge, ProgressBar, and ToastViewport with proper ARIA roles', async () => {
+  it('renders Badge, ProgressBar, and ToastViewport without outer aria-live double-announcement', async () => {
     const onDismiss = vi.fn()
-    render(
+    const onUndo = vi.fn()
+    const { rerender } = render(
+      <>
+        <Badge tone="accent">12</Badge>
+        <ProgressBar value={65} aria-label="Refresh progress" />
+        <ToastViewport toasts={[]} onDismiss={onDismiss} closeLabel="Close" />
+      </>,
+    )
+    const viewport = document.querySelector('[data-toast-viewport]')
+    expect(viewport).toBeTruthy()
+    expect(viewport?.getAttribute('aria-live')).toBeNull()
+
+    rerender(
       <>
         <Badge tone="accent">12</Badge>
         <ProgressBar value={65} aria-label="Refresh progress" />
         <ToastViewport
-          toasts={[{ id: 't1', kind: 'error', message: 'Network failed' }]}
+          toasts={[
+            {
+              id: 't1',
+              kind: 'error',
+              message: 'Network failed',
+              action: { label: 'Undo', onClick: onUndo },
+            },
+            {
+              id: 't2',
+              kind: 'success',
+              message: 'Saved',
+            },
+          ]}
           onDismiss={onDismiss}
           closeLabel="Close"
         />
@@ -253,8 +394,126 @@ describe('Design System Primitives', () => {
     expect(screen.getByText('12')).toBeTruthy()
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('65')
     expect(screen.getByRole('alert').textContent).toContain('Network failed')
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.getByRole('status').textContent).toContain('Saved')
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(onUndo).toHaveBeenCalledTimes(1)
     expect(onDismiss).toHaveBeenCalledWith('t1')
+    const closeButtons = screen.getAllByRole('button', { name: 'Close' })
+    await userEvent.click(closeButtons[0]!)
+    expect(onDismiss).toHaveBeenCalledTimes(2)
+  })
+
+  it('Modal focuses body control before header close button, honors data-autofocus, and traps Tab', () => {
+    vi.useFakeTimers()
+    const { rerender } = render(
+      <Modal open title="Add feed" closeLabel="Close" onClose={() => undefined}>
+        <input aria-label="Feed URL" />
+        <button type="button">Submit</button>
+      </Modal>,
+    )
+    act(() => {
+      vi.advanceTimersByTime(40)
+    })
+    const input = screen.getByLabelText('Feed URL')
+    expect(document.activeElement).toBe(input)
+
+    // Tab wraps cleanly from last focusable back to first (Close button) and Shift+Tab wraps back to Submit
+    const closeBtn = screen.getByRole('button', { name: 'Close' })
+    const submitBtn = screen.getByRole('button', { name: 'Submit' })
+    submitBtn.focus()
+    fireEvent.keyDown(document, { key: 'Tab' })
+    expect(document.activeElement).toBe(closeBtn)
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(submitBtn)
+
+    // Explicit [data-autofocus] wins over first body focusable
+    rerender(<Modal open={false} title="Add feed" closeLabel="Close" onClose={() => undefined}><span /></Modal>)
+    rerender(
+      <Modal open title="Edit feed" closeLabel="Close" onClose={() => undefined}>
+        <input aria-label="First" />
+        <input aria-label="Priority" data-autofocus />
+      </Modal>,
+    )
+    act(() => {
+      vi.advanceTimersByTime(40)
+    })
+    expect(document.activeElement).toBe(screen.getByLabelText('Priority'))
+  })
+
+  it('ContextMenu adapts to a mobile BottomSheet on compact viewports (< 640px)', () => {
+    const originalWidth = window.innerWidth
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 375 })
+    try {
+      const onClose = vi.fn()
+      render(
+        <ContextMenu
+          open
+          x={40}
+          y={40}
+          onClose={onClose}
+          sections={[{ items: [{ id: 'a', label: 'Refresh', onSelect: () => undefined }] }]}
+        />,
+      )
+      const menu = screen.getByRole('menu')
+      expect(menu.className).toContain('rounded-t-2xl')
+      expect(menu.className).toContain('app-safe-bottom')
+      // Outside scroll does not dismiss sheet
+      fireEvent.scroll(document)
+      expect(onClose).not.toHaveBeenCalled()
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: originalWidth })
+    }
+  })
+
+  it('FeedAvatar resets load failure when src changes and EmptyState renders h2 heading', () => {
+    const { rerender } = render(
+      <>
+        <FeedAvatar src="https://bad.example/a.ico" seed="a" letter="A" />
+        <EmptyState title="No articles" />
+      </>,
+    )
+    expect(screen.getByRole('heading', { level: 2, name: 'No articles' })).toBeTruthy()
+    const img = document.querySelector('img')
+    expect(img).toBeTruthy()
+    fireEvent.error(img!)
+    expect(document.querySelector('img')).toBeNull()
+
+    rerender(
+      <>
+        <FeedAvatar src="https://good.example/b.ico" seed="b" letter="B" />
+        <EmptyState title="No articles" />
+      </>,
+    )
+    expect(document.querySelector('img')?.getAttribute('src')).toBe('https://good.example/b.ico')
+  })
+
+  it('SettingsLayout exposes WAI-ARIA tabs and supports Arrow/Home/End keyboard navigation', () => {
+    const onSelect = vi.fn()
+    render(
+      <SettingsLayout
+        categories={[
+          { id: 'appearance', label: 'Appearance' },
+          { id: 'reading', label: 'Reading' },
+          { id: 'ai', label: 'AI' },
+        ]}
+        activeCategory="appearance"
+        onSelectCategory={onSelect}
+      >
+        <div>Panel content</div>
+      </SettingsLayout>,
+    )
+    const tablist = screen.getByRole('tablist')
+    expect(tablist.getAttribute('aria-orientation')).toBe('vertical')
+    const tabs = screen.getAllByRole('tab')
+    expect(tabs[0]?.getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tabpanel').textContent).toContain('Panel content')
+
+    fireEvent.keyDown(tabs[0]!, { key: 'ArrowDown' })
+    expect(onSelect).toHaveBeenLastCalledWith('reading')
+    fireEvent.keyDown(tabs[0]!, { key: 'End' })
+    expect(onSelect).toHaveBeenLastCalledWith('ai')
+    fireEvent.keyDown(tabs[2]!, { key: 'Home' })
+    expect(onSelect).toHaveBeenLastCalledWith('appearance')
   })
 
   it('ResizeHandle clamps drag to min/max/dynamicMax, supports pointercancel, double-click reset, and keyboard', () => {
@@ -299,6 +558,14 @@ describe('Design System Primitives', () => {
     fireEvent.pointerCancel(sep, { pointerId: 3 })
     expect(document.documentElement.style.getPropertyValue('--test-pane-width')).toBe('248px')
     expect(onCommit).toHaveBeenCalledTimes(callsBeforeCancel)
+
+    // window blur during active drag restores cursor and reverts live CSS variable
+    fireEvent.pointerDown(sep, { button: 0, pointerId: 4, clientX: 248 })
+    fireEvent.pointerMove(sep, { pointerId: 4, clientX: 290 })
+    expect(document.body.style.cursor).toBe('col-resize')
+    fireEvent.blur(window)
+    expect(document.body.style.cursor).toBe('')
+    expect(document.documentElement.style.getPropertyValue('--test-pane-width')).toBe('248px')
 
     // Double-click resets to defaultValue
     fireEvent.doubleClick(sep)

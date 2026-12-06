@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cn } from '../../lib/utils'
+import { cn } from '../../lib/cn'
 
 export type BadgeTone = 'neutral' | 'accent' | 'danger' | 'success' | 'warning'
 export type BadgeSize = 'xs' | 'sm'

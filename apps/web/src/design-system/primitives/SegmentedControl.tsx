@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cn } from '../../lib/utils'
+import { cn } from '../../lib/cn'
 
 export interface SegmentedOption<T extends string> {
   value: T
@@ -14,6 +14,7 @@ export interface SegmentedControlProps<T extends string> {
   size?: 'sm' | 'md'
   fullWidth?: boolean
   className?: string
+  ariaLabel?: string
   'aria-label'?: string
 }
 
@@ -24,12 +25,13 @@ export function SegmentedControl<T extends string>({
   size = 'md',
   fullWidth = false,
   className,
-  'aria-label': ariaLabel,
+  ariaLabel,
+  'aria-label': ariaLabelAttr,
 }: SegmentedControlProps<T>) {
   return (
     <div
       role="group"
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ?? ariaLabelAttr}
       className={cn(
         'items-center gap-0.5 rounded-md bg-hover p-0.5',
         fullWidth ? 'grid w-full' : 'inline-flex max-w-full',
@@ -49,8 +51,8 @@ export function SegmentedControl<T extends string>({
               'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm font-medium',
               'transition-[background-color,color,box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-standard)]',
               size === 'sm'
-                ? 'min-h-[28px] px-2.5 py-1 text-xs'
-                : 'min-h-[var(--control-height-sm)] px-3 py-1 text-xs',
+                ? 'min-h-[var(--control-height-sm)] px-2.5 py-1 text-xs'
+                : 'min-h-[var(--control-min-hit)] px-3 py-1 text-xs',
               selected ? 'bg-surface text-fg shadow-xs ring-1 ring-line' : 'text-muted hover:text-fg',
             )}
           >

@@ -1,24 +1,14 @@
 import DOMPurify from 'dompurify'
-import { clsx, type ClassValue } from 'clsx'
+import { cn } from './cn'
 import { getPlatform } from '../platform'
 
-export function cn(...inputs: ClassValue[]): string {
-  return clsx(inputs)
-}
+export { cn }
 
 export function uid(): string {
   try {
     return crypto.randomUUID().slice(0, 8)
   } catch {
     return Math.random().toString(36).slice(2, 10)
-  }
-}
-
-export function debounce<Args extends unknown[]>(fn: (...args: Args) => void, wait = 300): (...args: Args) => void {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  return (...args: Args) => {
-    if (timer) clearTimeout(timer)
-    timer = setTimeout(() => fn(...args), wait)
   }
 }
 
@@ -60,6 +50,7 @@ const BLOCK_SELECTOR = 'p, h1, h2, h3, h4, h5, h6, li, blockquote, figcaption, t
 export interface PreparedHtml {
   html: string
   blocks: { index: number; text: string }[]
+  plainText: string
 }
 
 export function sanitizeArticleHtml(html: string): string {
@@ -76,10 +67,35 @@ export function sanitizeArticleHtml(html: string): string {
  */
 export function prepareArticleHtml(rawHtml: string): PreparedHtml {
   const clean = sanitizeArticleHtml(rawHtml)
-  if (!clean) return { html: '', blocks: [] }
+  if (!clean) return { html: '', blocks: [], plainText: '' }
   const doc = new DOMParser().parseFromString(`<div id="flowread-root">${clean}</div>`, 'text/html')
   const root = doc.getElementById('flowread-root')
-  if (!root) return { html: clean, blocks: [] }
+  if (!root) return { html: clean, blocks: [], plainText: '' }
+
+  // Downgrade embedded RSS <h1> elements to <h2> to preserve a single document <h1>.
+  root.querySelectorAll('h1').forEach((h1) => {
+    const h2 = doc.createElement('h2')
+    for (const attr of Array.from(h1.attributes)) h2.setAttribute(attr.name, attr.value)
+    while (h1.firstChild) h2.appendChild(h1.firstChild)
+    h1.replaceWith(h2)
+  })
+
+  // Optimize remote article images for lazy decoding and safe fallback alt text.
+  root.querySelectorAll('img').forEach((img) => {
+    if (!img.getAttribute('loading')) img.setAttribute('loading', 'lazy')
+    if (!img.getAttribute('decoding')) img.setAttribute('decoding', 'async')
+    if (!img.hasAttribute('alt')) img.setAttribute('alt', '')
+  })
+
+  // Wrap tables so wide data tables scroll horizontally without overflowing narrow screens.
+  root.querySelectorAll('table').forEach((table) => {
+    if (table.parentElement?.classList.contains('flowread-table-scroll')) return
+    const wrapper = doc.createElement('div')
+    wrapper.className = 'flowread-table-scroll'
+    table.parentNode?.insertBefore(wrapper, table)
+    wrapper.appendChild(table)
+  })
+
   const blocks: { index: number; text: string }[] = []
   let index = 0
   root.querySelectorAll(BLOCK_SELECTOR).forEach((element) => {
@@ -92,7 +108,8 @@ export function prepareArticleHtml(rawHtml: string): PreparedHtml {
     blocks.push({ index, text })
     index += 1
   })
-  return { html: root.innerHTML, blocks }
+  const extractedPlainText = (root.textContent ?? '').replace(/\s+/g, ' ').trim()
+  return { html: root.innerHTML, blocks, plainText: extractedPlainText }
 }
 
 function ensureOriginalWrapper(element: HTMLElement): HTMLElement {
@@ -118,7 +135,7 @@ function unwrapOriginal(element: HTMLElement): void {
   wrapper.remove()
 }
 
-/** Render (or update) translations inside a prepared article container. */
+/** Incrementally render (or update) translations inside a prepared article container. */
 export function applyTranslations(
   container: HTMLElement,
   translations: Record<string, string> | undefined,
@@ -128,13 +145,18 @@ export function applyTranslations(
   container.querySelectorAll<HTMLElement>('[data-bi]').forEach((element) => {
     const key = element.getAttribute('data-bi') ?? ''
     const text = translations?.[key]
-    element.querySelectorAll(':scope > .flowread-translation').forEach((node) => node.remove())
+    const existing = element.querySelector<HTMLElement>(':scope > .flowread-translation')
     if (!text) {
+      if (existing) existing.remove()
       unwrapOriginal(element)
       return
     }
     if (mode === 'translated') ensureOriginalWrapper(element)
     else unwrapOriginal(element)
+    if (existing) {
+      if (existing.textContent !== text) existing.textContent = text
+      return
+    }
     const span = document.createElement('span')
     span.className = 'flowread-translation'
     span.textContent = text
@@ -162,10 +184,54 @@ const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
+const relFormatters = new Map<string, Intl.RelativeTimeFormat>()
+const dateFormatters = new Map<string, Intl.DateTimeFormat>()
+const fullDateFormatters = new Map<string, Intl.DateTimeFormat>()
+
+function localeTag(locale: string): string {
+  return locale === 'zh' ? 'zh-CN' : 'en'
+}
+
+function getRelativeFormatter(locale: string): Intl.RelativeTimeFormat {
+  const tag = localeTag(locale)
+  let fmt = relFormatters.get(tag)
+  if (!fmt) {
+    fmt = new Intl.RelativeTimeFormat(tag, { numeric: 'auto' })
+    relFormatters.set(tag, fmt)
+  }
+  return fmt
+}
+
+function getDateFormatter(locale: string): Intl.DateTimeFormat {
+  const tag = localeTag(locale)
+  let fmt = dateFormatters.get(tag)
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(tag, { year: 'numeric', month: 'short', day: 'numeric' })
+    dateFormatters.set(tag, fmt)
+  }
+  return fmt
+}
+
+function getFullDateFormatter(locale: string): Intl.DateTimeFormat {
+  const tag = localeTag(locale)
+  let fmt = fullDateFormatters.get(tag)
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(tag, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+    fullDateFormatters.set(tag, fmt)
+  }
+  return fmt
+}
+
 export function formatRelativeTime(timestamp: number | undefined, locale: string, now = Date.now()): string {
   if (!timestamp) return ''
   const diff = now - timestamp
-  const formatter = new Intl.RelativeTimeFormat(locale === 'zh' ? 'zh-CN' : 'en', { numeric: 'auto' })
+  const formatter = getRelativeFormatter(locale)
   if (diff < MINUTE) return locale === 'zh' ? '刚刚' : 'just now'
   if (diff < HOUR) return formatter.format(-Math.floor(diff / MINUTE), 'minute')
   if (diff < DAY && new Date(timestamp).getDate() === new Date(now).getDate()) {
@@ -177,22 +243,12 @@ export function formatRelativeTime(timestamp: number | undefined, locale: string
 
 export function formatDate(timestamp: number | undefined, locale: string): string {
   if (!timestamp) return ''
-  return new Intl.DateTimeFormat(locale === 'zh' ? 'zh-CN' : 'en', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  }).format(new Date(timestamp))
+  return getDateFormatter(locale).format(new Date(timestamp))
 }
 
 export function formatFullDate(timestamp: number | undefined, locale: string): string {
   if (!timestamp) return ''
-  return new Intl.DateTimeFormat(locale === 'zh' ? 'zh-CN' : 'en', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(timestamp))
+  return getFullDateFormatter(locale).format(new Date(timestamp))
 }
 
 export type DateGroup = 'today' | 'yesterday' | 'week' | 'earlier' | 'undated'
@@ -246,11 +302,4 @@ export function chunkBy<T>(items: T[], size: number): T[][] {
   const chunks: T[][] = []
   for (let i = 0; i < items.length; i += size) chunks.push(items.slice(i, i + size))
   return chunks
-}
-
-export function isStandalone(): boolean {
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (navigator as { standalone?: boolean }).standalone === true
-  )
 }

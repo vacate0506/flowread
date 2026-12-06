@@ -1,14 +1,5 @@
 /* Standard motion primitives aligned with Fluent 2 & Material 3 easing */
 
-@keyframes shimmer {
-  0% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0 50%;
-  }
-}
-
 @keyframes blink {
   50% {
     opacity: 0;
@@ -23,17 +14,6 @@
   to {
     opacity: 1;
     transform: none;
-  }
-}
-
-@keyframes slide-in-right {
-  from {
-    transform: translateX(24px);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
   }
 }
 
@@ -59,12 +39,27 @@
   }
 }
 
-.animate-fade-in {
-  animation: fade-in var(--duration-normal) var(--ease-standard) both;
+@keyframes flowread-reduced-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
-.animate-slide-in {
-  animation: slide-in-right var(--duration-slow) var(--ease-standard) both;
+@keyframes flowread-reduced-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in var(--duration-normal) var(--ease-standard) both;
 }
 
 .animate-pop-in {
@@ -76,10 +71,18 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+  .animate-fade-in,
+  .animate-pop-in,
+  .animate-sheet-up {
+    animation: flowread-reduced-fade 100ms ease-out both;
+  }
+
+  .stream-caret::after {
+    animation: none;
+    opacity: 0.85;
+  }
+
+  .animate-spin {
+    animation: flowread-reduced-pulse 1.8s ease-in-out infinite;
   }
 }

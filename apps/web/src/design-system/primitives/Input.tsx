@@ -1,6 +1,7 @@
 import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Search, X } from 'lucide-react'
-import { cn } from '../../lib/utils'
+import { cn } from '../../lib/cn'
+import { IconButton } from './IconButton'
 
 export type InputSize = 'sm' | 'md'
 
@@ -32,7 +33,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           'focus:outline-none focus:ring-3',
           error
             ? 'border-danger focus:border-danger focus:ring-danger-soft'
-            : 'border-line-strong focus:border-accent focus:ring-accent-soft',
+            : 'border-control-border focus:border-accent focus:ring-accent-soft',
           'disabled:cursor-not-allowed disabled:opacity-50',
           SIZE_CLASSES[size],
           mono && 'font-mono',
@@ -55,16 +56,16 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           'focus:outline-none focus:ring-3',
           error
             ? 'border-danger focus:border-danger focus:ring-danger-soft'
-            : 'border-line-strong focus:border-accent focus:ring-accent-soft',
+            : 'border-control-border focus:border-accent focus:ring-accent-soft',
           'disabled:cursor-not-allowed disabled:opacity-50',
           SIZE_CLASSES[size],
           leading ? 'pl-8' : 'pl-3',
-          trailing ? 'pr-8' : 'pr-3',
+          trailing ? 'pr-9' : 'pr-3',
           mono && 'font-mono',
         )}
         {...rest}
       />
-      {trailing && <span className="absolute right-2 flex items-center">{trailing}</span>}
+      {trailing && <span className="absolute right-1 flex items-center">{trailing}</span>}
     </div>
   )
 })
@@ -87,14 +88,9 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
       leading={<Search size={16} strokeWidth={1.5} aria-hidden="true" />}
       trailing={
         hasValue && onClear ? (
-          <button
-            type="button"
-            onClick={onClear}
-            className="flex h-6 w-6 items-center justify-center rounded-sm text-subtle transition-colors hover:bg-hover hover:text-fg"
-            aria-label={clearLabel}
-          >
+          <IconButton size="sm" onClick={onClear} aria-label={clearLabel}>
             <X size={14} strokeWidth={1.5} />
-          </button>
+          </IconButton>
         ) : undefined
       }
       {...rest}

@@ -23,6 +23,7 @@ export function AppearanceSection() {
       <SettingsRow label={t('settings.theme')}>
         <SegmentedControl<ThemeMode>
           fullWidth
+          ariaLabel={t('a11y.themeSelect')}
           className="sm:inline-flex sm:w-auto"
           value={settings.theme}
           onChange={(theme) => void saveSettings({ theme })}
@@ -36,6 +37,7 @@ export function AppearanceSection() {
       <SettingsRow label={t('settings.locale')}>
         <SegmentedControl<Locale>
           fullWidth
+          ariaLabel={t('a11y.localeSelect')}
           className="sm:inline-flex sm:w-auto"
           value={settings.locale}
           onChange={(locale) => void saveSettings({ locale })}
@@ -89,10 +91,14 @@ export function ReadingSection() {
         label={t('settings.autoExtract')}
         description={t('settings.autoExtract.desc')}
       />
-      <SettingsRow label={t('settings.refreshInterval')} description={t('settings.refreshInterval.desc')}>
+      <SettingsRow
+        label={t('settings.refreshInterval')}
+        description={t('settings.refreshInterval.desc')}
+        htmlFor="settings-refresh-interval"
+      >
         <Select
+          id="settings-refresh-interval"
           size="sm"
-          aria-label={t('settings.refreshInterval')}
           value={settings.refreshMinutes}
           onChange={(event) => void saveSettings({ refreshMinutes: Number(event.target.value) })}
           wrapperClassName="w-full sm:w-auto"
@@ -105,14 +111,5 @@ export function ReadingSection() {
         </Select>
       </SettingsRow>
     </SettingsSectionCard>
-  )
-}
-
-export function AppearanceAndReadingSections() {
-  return (
-    <>
-      <AppearanceSection />
-      <ReadingSection />
-    </>
   )
 }

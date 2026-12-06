@@ -21,5 +21,12 @@ export { Select, type SelectProps, type SelectSize } from './Select'
 export { Slider, type SliderProps } from './Slider'
 export { Spinner, type SpinnerProps } from './Spinner'
 export { Switch, type SwitchProps } from './Switch'
-export { ToastViewport, type ToastItem, type ToastViewportProps } from './ToastViewport'
+export { ToastViewport, type ToastItem, type ToastItemAction, type ToastViewportProps } from './ToastViewport'
 export { TruncatedTooltip, type TruncatedTooltipProps } from './Tooltip'
+export {
+  useFocusTrap,
+  FOCUSABLE_SELECTOR,
+  findInitialFocusTarget,
+  getVisibleFocusables,
+  type UseFocusTrapOptions,
+} from './useFocusTrap'

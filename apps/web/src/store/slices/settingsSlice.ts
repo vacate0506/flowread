@@ -40,7 +40,7 @@ export const createSettingsSlice: StoreSlice<SettingsSlice> = (set, get) => ({
     })
     const lastFetched = feeds.reduce((latest, feed) => Math.max(latest, feed.lastFetchedAt ?? 0), 0)
     const interval = settings.refreshMinutes * 60_000
-    if (feeds.length > 0 && interval > 0 && Date.now() - lastFetched > interval) {
+    if (navigator.onLine && feeds.length > 0 && interval > 0 && Date.now() - lastFetched > interval) {
       void get().refreshAll()
     }
   },
@@ -103,7 +103,7 @@ export const createSettingsSlice: StoreSlice<SettingsSlice> = (set, get) => ({
 
   clearData: async () => {
     await (await getRepository()).clearAll()
-    set({ feeds: [], folders: [], articles: [], selectedArticleId: null, query: '' })
+    set({ feeds: [], folders: [], articles: [], query: '' })
     get().toast(t('toast.cleared'), 'success')
   },
 })

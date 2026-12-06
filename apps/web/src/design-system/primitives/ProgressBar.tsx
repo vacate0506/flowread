@@ -1,4 +1,4 @@
-import { cn } from '../../lib/utils'
+import { cn } from '../../lib/cn'
 
 export interface ProgressBarProps {
   value: number
@@ -19,8 +19,8 @@ export function ProgressBar({ value, size = 'sm', className, 'aria-label': ariaL
       className={cn('overflow-hidden rounded-full bg-line', size === 'thin' ? 'h-1' : 'h-1.5', className)}
     >
       <div
-        className="h-full rounded-full bg-accent transition-[width] duration-[var(--duration-slow)] ease-[var(--ease-standard)]"
-        style={{ width: `${clamped}%` }}
+        className="h-full w-full origin-left rounded-full bg-accent transition-transform duration-200 ease-[var(--ease-standard)]"
+        style={{ transform: `scaleX(${clamped / 100})` }}
       />
     </div>
   )

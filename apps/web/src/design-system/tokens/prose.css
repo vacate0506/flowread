@@ -18,6 +18,7 @@
 
 .flowread-prose p {
   margin: 1.05em 0;
+  text-wrap: pretty;
 }
 
 .flowread-prose h1,
@@ -29,6 +30,7 @@
   margin: 1.7em 0 0.6em;
   font-weight: 500;
   line-height: 1.35;
+  text-wrap: balance;
 }
 
 .flowread-prose h1 {
@@ -69,7 +71,7 @@
   height: auto;
   border-radius: var(--radius-lg);
   margin: 1.5em auto;
-  background: var(--hover);
+  background: var(--prose-img-bg);
 }
 
 .flowread-prose figure {
@@ -147,11 +149,21 @@
   font-size: inherit;
 }
 
+.flowread-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  margin: 1.4em 0;
+}
+
 .flowread-prose table {
   width: 100%;
   margin: 1.4em 0;
   border-collapse: collapse;
   font-size: 0.92em;
+}
+
+.flowread-table-scroll table {
+  margin: 0;
 }
 
 .flowread-prose th,

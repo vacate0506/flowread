@@ -76,6 +76,8 @@ export interface Article {
   extractedHtml?: string
   extractedAt?: number
   aiSummary?: AiSummary
+  /** Cached AI summaries keyed by SummaryMode so switching modes never overwrites previous results. */
+  aiSummaries?: Partial<Record<SummaryMode, AiSummary>>
   translations?: Record<string, ArticleTranslation>
 }
 
@@ -107,10 +109,22 @@ export const READER_MIN_WIDTH = 360
 
 export type ToastKind = 'info' | 'success' | 'error'
 
+export interface ToastAction {
+  label: string
+  onClick: () => void
+}
+
 export interface Toast {
   id: string
   kind: ToastKind
   message: string
+  action?: ToastAction
+}
+
+export interface OpmlImportProgress {
+  running: boolean
+  done: number
+  total: number
 }
 
 export interface RefreshProgress {
@@ -138,6 +152,8 @@ export interface TranslateState {
   status: 'idle' | 'running' | 'done' | 'error'
   doneBlocks: number
   totalBlocks: number
+  /** In-flight streamed blocks held outside the articles array to prevent full-app re-renders. */
+  streamingBlocks?: Record<string, string>
   error?: string
 }
 

@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes } from 'react'
-import { cn } from '../../lib/utils'
+import { cn } from '../../lib/cn'
 
 export interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'onChange'> {
   min: number
@@ -14,19 +14,21 @@ export function Slider({ min, max, value, step = 1, onChange, className, style, 
   const percent = Math.max(0, Math.min(100, ((value - min) / span) * 100))
 
   return (
-    <input
-      type="range"
-      min={min}
-      max={max}
-      step={step}
-      value={value}
-      onChange={(event) => onChange(Number(event.target.value))}
-      className={cn('flowread-slider', className)}
-      style={{
-        ...style,
-        ['--slider-percent' as string]: `${percent}%`,
-      }}
-      {...rest}
-    />
+    <div className={cn('flex min-h-[var(--control-min-hit)] w-full items-center', className)}>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        className="flowread-slider"
+        style={{
+          ...style,
+          ['--slider-percent' as string]: `${percent}%`,
+        }}
+        {...rest}
+      />
+    </div>
   )
 }

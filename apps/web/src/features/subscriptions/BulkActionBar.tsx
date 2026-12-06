@@ -38,7 +38,7 @@ export function BulkActionBar({ selectedCount, folders, onClear, onMove, onReque
 
   return (
     <>
-      <div className="fixed bottom-20 left-1/2 z-[var(--z-nav)] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1 rounded-lg border border-line bg-elevated px-3 py-1.5 shadow-md sm:bottom-6">
+      <div className="fixed bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom)+12px)] left-1/2 z-[var(--z-nav)] flex max-w-[calc(100vw-24px)] -translate-x-1/2 flex-wrap items-center justify-center gap-1 rounded-lg border border-line bg-elevated px-3 py-1.5 shadow-md sm:bottom-6">
         <span className="whitespace-nowrap px-2 text-xs font-medium tabular-nums text-fg">
           {t('subs.selectedCount', { n: selectedCount })}
         </span>
@@ -69,7 +69,8 @@ export function BulkActionBar({ selectedCount, folders, onClear, onMove, onReque
         <ContextMenu
           open
           x={moveAnchor.left}
-          y={Math.max(12, moveAnchor.top - 220)}
+          y={Math.max(12, moveAnchor.top - 8)}
+          placement="top"
           sections={moveSections}
           onClose={() => setMoveAnchor(null)}
         />

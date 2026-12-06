@@ -2,20 +2,22 @@ import { useEffect, useRef, useState } from 'react'
 import {
   ArrowUpRight,
   CheckCircle2,
+  Download,
   ExternalLink,
   FileDown,
   FileUp,
   HardDrive,
+  Keyboard,
   RefreshCw,
   ShieldCheck,
   Star,
   Trash2,
-  Upload,
   XCircle,
 } from 'lucide-react'
 import { useAppStore } from '../../lib/store'
 import { useT } from '../../lib/useT'
 import { usePlatform } from '../../platform'
+import { parseBackup } from '../../lib/backup'
 import { downloadBlob, formatBytes } from '../../lib/utils'
 import { proxyForAi } from '../../lib/proxy'
 import {
@@ -25,14 +27,24 @@ import {
   type UpdateCheckResult,
 } from '../../lib/updater'
 import { Badge, BrandMark, Button, Checkbox, ProgressBar, SettingsSectionCard } from '../../design-system'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { OpmlImportButton } from '../../components/OpmlImportButton'
+
+interface PendingBackup {
+  text: string
+  feeds: number
+  folders: number
+  hasKey: boolean
+}
 
 export function DataSection({
   modalOpen,
   onRequestClear,
+  hideTitle = false,
 }: {
   modalOpen: boolean
   onRequestClear: () => void
+  hideTitle?: boolean
 }) {
   const t = useT()
   const feeds = useAppStore((state) => state.feeds)
@@ -41,12 +53,11 @@ export function DataSection({
   const exportOpml = useAppStore((state) => state.exportOpml)
   const exportBackup = useAppStore((state) => state.exportBackup)
   const importBackup = useAppStore((state) => state.importBackup)
-  const refreshAll = useAppStore((state) => state.refreshAll)
-  const refreshing = useAppStore((state) => state.refreshing)
   const toast = useAppStore((state) => state.toast)
 
   const [includeKey, setIncludeKey] = useState(false)
   const [backupBusy, setBackupBusy] = useState(false)
+  const [pendingBackup, setPendingBackup] = useState<PendingBackup | null>(null)
   const [storage, setStorage] = useState<{ usage: number; quota: number } | null>(null)
   const backupInputRef = useRef<HTMLInputElement>(null)
 
@@ -72,12 +83,28 @@ export function DataSection({
     toast(t('backup.exported'), 'success')
   }
 
-  const importConfig = async (file: File): Promise<void> => {
-    setBackupBusy(true)
+  const previewBackupFile = async (file: File): Promise<void> => {
     try {
       const text = await file.text()
-      const result = await importBackup(text)
-      toast(t('backup.imported', { feeds: result.feeds, folders: result.folders }), 'success')
+      const parsed = parseBackup(text)
+      setPendingBackup({
+        text,
+        feeds: parsed.feeds.length,
+        folders: parsed.folders.length,
+        hasKey: parsed.settings.ai.apiKey.trim().length > 0,
+      })
+    } catch (error) {
+      toast(`${t('backup.invalid')}：${(error as Error).message}`, 'error')
+    }
+  }
+
+  const confirmImportBackup = async (): Promise<void> => {
+    if (!pendingBackup) return
+    const text = pendingBackup.text
+    setPendingBackup(null)
+    setBackupBusy(true)
+    try {
+      await importBackup(text)
     } catch (error) {
       toast(`${t('backup.invalid')}：${(error as Error).message}`, 'error')
     } finally {
@@ -85,8 +112,8 @@ export function DataSection({
     }
   }
 
-  return (
-    <SettingsSectionCard id="settings-data" title={t('settings.section.data')}>
+  const content = (
+    <>
       <div className="py-3">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
@@ -94,7 +121,12 @@ export function DataSection({
             <p className="mt-0.5 text-xs leading-relaxed text-muted">{t('backup.note')}</p>
           </div>
           <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-1.5">
-            <Button variant="outline" size="sm" onClick={exportConfig} leftIcon={<FileDown size={14} />}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={exportConfig}
+              leftIcon={<FileDown size={14} strokeWidth={1.5} />}
+            >
               {t('backup.export')}
             </Button>
             <Button
@@ -102,7 +134,7 @@ export function DataSection({
               size="sm"
               loading={backupBusy}
               onClick={() => backupInputRef.current?.click()}
-              leftIcon={<FileUp size={14} />}
+              leftIcon={<FileUp size={14} strokeWidth={1.5} />}
             >
               {t('backup.import')}
             </Button>
@@ -114,7 +146,7 @@ export function DataSection({
               onChange={(event) => {
                 const file = event.target.files?.[0]
                 event.target.value = ''
-                if (file) void importConfig(file)
+                if (file) void previewBackupFile(file)
               }}
             />
           </div>
@@ -129,42 +161,18 @@ export function DataSection({
       </div>
 
       <div className="py-3">
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-1.5">
           <OpmlImportButton size="sm" />
           <Button
             variant="outline"
             size="sm"
             onClick={exportOpml}
             disabled={feeds.length === 0}
-            leftIcon={<Upload size={14} />}
+            leftIcon={<Download size={14} strokeWidth={1.5} />}
           >
             {t('settings.data.export')}
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            loading={refreshing.running}
-            disabled={feeds.length === 0}
-            onClick={() => void refreshAll()}
-            leftIcon={<RefreshCw size={14} />}
-          >
-            {t('settings.data.refresh')}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onRequestClear}
-            disabled={feeds.length === 0 && articles.length === 0}
-            leftIcon={<Trash2 size={14} />}
-            className="text-danger hover:bg-danger-soft"
-          >
-            {t('settings.data.clear')}
-          </Button>
         </div>
-        <p className="mt-2 text-xs text-subtle">
-          {t('settings.data.storage', { articles: articles.length, feeds: feeds.length })} ·{' '}
-          {t('settings.data.foldersCount', { n: folders.length })}
-        </p>
       </div>
 
       <div className="py-3">
@@ -198,22 +206,81 @@ export function DataSection({
           />
         )}
         <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-subtle">
-          <ShieldCheck size={14} className="mt-0.5 shrink-0 text-success" />
+          <ShieldCheck size={14} strokeWidth={1.5} className="mt-0.5 shrink-0 text-success" />
           {t('storage.localOnly')}
         </p>
         <p className="mt-1 flex items-center gap-1.5 text-xs text-success">
-          <CheckCircle2 size={14} />
+          <CheckCircle2 size={14} strokeWidth={1.5} />
           {t('storage.autoSaved')}
         </p>
       </div>
-    </SettingsSectionCard>
+
+      <div className="py-3">
+        <p className="text-xs font-medium text-danger">{t('settings.data.dangerZone')}</p>
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs leading-relaxed text-muted">{t('settings.data.clearConfirm')}</p>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onRequestClear}
+            disabled={feeds.length === 0 && articles.length === 0}
+            leftIcon={<Trash2 size={14} strokeWidth={1.5} />}
+            className="shrink-0 self-start text-danger hover:bg-danger-soft sm:self-center"
+          >
+            {t('settings.data.clear')}
+          </Button>
+        </div>
+      </div>
+    </>
+  )
+
+  return (
+    <>
+      {hideTitle ? (
+        <section id="settings-data" data-settings-section="settings-data" className="scroll-mt-4">
+          <div className="divide-y divide-line rounded-lg border border-line bg-surface px-4">{content}</div>
+        </section>
+      ) : (
+        <SettingsSectionCard id="settings-data" title={t('settings.section.data')}>
+          {content}
+        </SettingsSectionCard>
+      )}
+
+      <ConfirmDialog
+        open={Boolean(pendingBackup)}
+        title={t('backup.confirmTitle')}
+        message={
+          pendingBackup
+            ? t('backup.confirmMessage', {
+                feeds: pendingBackup.feeds,
+                folders: pendingBackup.folders,
+                keyNote: pendingBackup.hasKey ? t('backup.confirmKeyNote') : '',
+              })
+            : ''
+        }
+        confirmLabel={t('backup.import')}
+        danger={false}
+        onClose={() => setPendingBackup(null)}
+        onConfirm={() => void confirmImportBackup()}
+      />
+    </>
   )
 }
 
-export function AboutSection({ version, modalOpen }: { version: string; modalOpen: boolean }) {
+export function AboutSection({
+  version,
+  modalOpen,
+  hideTitle = false,
+}: {
+  version: string
+  modalOpen: boolean
+  hideTitle?: boolean
+}) {
   const t = useT()
   const platform = usePlatform()
   const settings = useAppStore((state) => state.settings)
+  const setSettingsOpen = useAppStore((state) => state.setSettingsOpen)
+  const setShortcutsOpen = useAppStore((state) => state.setShortcutsOpen)
 
   const [updateState, setUpdateState] = useState<
     | { status: 'idle' }
@@ -236,8 +303,8 @@ export function AboutSection({ version, modalOpen }: { version: string; modalOpe
     }
   }
 
-  return (
-    <SettingsSectionCard id="settings-about" title={t('settings.section.about')}>
+  const content = (
+    <>
       <div className="flex items-start gap-3 py-3">
         <BrandMark size={36} />
         <div className="min-w-0 flex-1 text-xs leading-relaxed text-muted">
@@ -264,7 +331,7 @@ export function AboutSection({ version, modalOpen }: { version: string; modalOpe
             className="mt-1 inline-flex items-center gap-1 break-all font-mono text-xs text-accent hover:underline"
           >
             {GITHUB_REPO_URL}
-            <ExternalLink size={12} className="shrink-0" />
+            <ExternalLink size={12} strokeWidth={1.5} className="shrink-0" />
           </a>
         </div>
         <Button
@@ -285,20 +352,31 @@ export function AboutSection({ version, modalOpen }: { version: string; modalOpe
             size="sm"
             loading={updateState.status === 'checking'}
             onClick={() => void runUpdateCheck()}
-            leftIcon={<RefreshCw size={14} />}
+            leftIcon={<RefreshCw size={14} strokeWidth={1.5} />}
           >
             {updateState.status === 'checking' ? t('settings.about.checking') : t('settings.about.checkUpdate')}
           </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setSettingsOpen(false)
+              setShortcutsOpen(true)
+            }}
+            leftIcon={<Keyboard size={14} strokeWidth={1.5} />}
+          >
+            {t('shortcuts.help')}
+          </Button>
 
           {updateState.status === 'done' && updateState.result.status === 'latest' && (
-            <span className="flex items-center gap-1 text-xs text-success">
-              <CheckCircle2 size={14} />
+            <span role="status" className="flex items-center gap-1 text-xs text-success">
+              <CheckCircle2 size={14} strokeWidth={1.5} />
               {t('settings.about.upToDate', { version: updateState.result.currentVersion })}
             </span>
           )}
 
           {updateState.status === 'done' && updateState.result.status === 'available' && (
-            <>
+            <span role="status" className="inline-flex flex-wrap items-center gap-2">
               <Badge tone="accent" size="sm">
                 {t('settings.about.updateAvailable', { version: updateState.result.latestVersion })}
               </Badge>
@@ -306,48 +384,45 @@ export function AboutSection({ version, modalOpen }: { version: string; modalOpe
                 variant="primary"
                 size="sm"
                 onClick={() => void platform.openExternal(updateState.result.releaseUrl)}
-                rightIcon={<ArrowUpRight size={14} />}
+                rightIcon={<ArrowUpRight size={14} strokeWidth={1.5} />}
               >
                 {t('settings.about.download')}
               </Button>
-            </>
+            </span>
           )}
 
           {updateState.status === 'error' && (
-            <>
+            <span role="alert" className="inline-flex flex-wrap items-center gap-2">
               <span className="flex items-center gap-1 text-xs text-danger">
-                <XCircle size={14} className="shrink-0" />
+                <XCircle size={14} strokeWidth={1.5} className="shrink-0" />
                 {t('settings.about.updateFailed', { msg: updateState.message })}
               </span>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => void platform.openExternal(GITHUB_RELEASES_URL)}
-                rightIcon={<ExternalLink size={12} />}
+                rightIcon={<ExternalLink size={12} strokeWidth={1.5} />}
               >
                 {t('settings.about.releases')}
               </Button>
-            </>
+            </span>
           )}
         </div>
       </div>
-    </SettingsSectionCard>
-  )
-}
-
-export function DataAndAboutSections({
-  version,
-  modalOpen,
-  onRequestClear,
-}: {
-  version: string
-  modalOpen: boolean
-  onRequestClear: () => void
-}) {
-  return (
-    <>
-      <DataSection modalOpen={modalOpen} onRequestClear={onRequestClear} />
-      <AboutSection version={version} modalOpen={modalOpen} />
     </>
+  )
+
+  if (hideTitle) {
+    return (
+      <section id="settings-about" data-settings-section="settings-about" className="scroll-mt-4">
+        <div className="divide-y divide-line rounded-lg border border-line bg-surface px-4">{content}</div>
+      </section>
+    )
+  }
+
+  return (
+    <SettingsSectionCard id="settings-about" title={t('settings.section.about')}>
+      {content}
+    </SettingsSectionCard>
   )
 }

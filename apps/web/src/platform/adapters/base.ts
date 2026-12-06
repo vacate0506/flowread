@@ -22,18 +22,38 @@ export function createBackStack(): {
   }
 }
 
+let teardownPointerListener: (() => void) | null = null
+
 export function applyDocumentPlatformAttributes(id: PlatformId, capabilities: PlatformCapabilities): void {
   if (typeof document === 'undefined') return
   const root = document.documentElement
   root.dataset.platform = id
   root.dataset.pointer = capabilities.pointerMode
   root.dataset.safeArea = capabilities.nativeSafeAreaTop ? 'native-top' : 'css'
-  root.classList.toggle('android-tauri', id === 'android-tauri')
+
+  teardownPointerListener?.()
+  teardownPointerListener = null
+
+  if (id !== 'android-tauri' && typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    const media = window.matchMedia('(pointer: coarse)')
+    const onChange = (event: MediaQueryListEvent): void => {
+      root.dataset.pointer = event.matches ? 'coarse' : 'fine'
+    }
+    if (typeof media.addEventListener === 'function') {
+      media.addEventListener('change', onChange)
+      teardownPointerListener = () => media.removeEventListener('change', onChange)
+    }
+  }
 }
 
 export function updateThemeColorMeta(resolved: ResolvedTheme): void {
   if (typeof document === 'undefined') return
-  const color = resolved === 'dark' ? '#121212' : '#ffffff'
+  const fallback = resolved === 'dark' ? '#141415' : '#fcfcfb'
+  const computed =
+    typeof window !== 'undefined' && typeof window.getComputedStyle === 'function'
+      ? window.getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
+      : ''
+  const color = computed || fallback
   const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
   metas.forEach((meta) => {
     if (!meta.media) meta.content = color

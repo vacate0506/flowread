@@ -7,6 +7,7 @@ import {
   detectPlatformId,
   detectPointerMode,
 } from '../index'
+import { updateThemeColorMeta } from '../adapters/base'
 
 describe('platform detection & capabilities', () => {
   it('detects web, windows-tauri, desktop-tauri and android-tauri accurately', () => {
@@ -47,10 +48,10 @@ describe('platform detection & capabilities', () => {
     ).toBe('desktop-tauri')
   })
 
-  it('disables keyboard shortcuts and server config on Windows Tauri while keeping drag & hover', () => {
+  it('enables keyboard shortcuts, drag & hover and disables server config on Windows Tauri', () => {
     const win = createTauriDesktopAdapter('windows-tauri')
     expect(win.id).toBe('windows-tauri')
-    expect(win.capabilities.keyboardShortcuts).toBe(false)
+    expect(win.capabilities.keyboardShortcuts).toBe(true)
     expect(win.capabilities.requiresServerConfig).toBe(false)
     expect(win.capabilities.usesLocalTransport).toBe(true)
     expect(win.capabilities.usesSqlite).toBe(true)
@@ -132,5 +133,26 @@ describe('platform detection & capabilities', () => {
     offB()
     offA()
     expect(adapter.dispatchBackRequest()).toBe(false)
+  })
+
+  it('syncs theme-color meta tags to computed --bg token or semantic paper/dark fallback', () => {
+    if (typeof document === 'undefined') return
+    const meta = document.createElement('meta')
+    meta.name = 'theme-color'
+    meta.content = '#000000'
+    document.head.appendChild(meta)
+    try {
+      updateThemeColorMeta('light')
+      expect(meta.content).toBe('#fcfcfb')
+      updateThemeColorMeta('dark')
+      expect(meta.content).toBe('#141415')
+
+      document.documentElement.style.setProperty('--bg', '#123456')
+      updateThemeColorMeta('dark')
+      expect(meta.content).toBe('#123456')
+    } finally {
+      document.documentElement.style.removeProperty('--bg')
+      meta.remove()
+    }
   })
 })

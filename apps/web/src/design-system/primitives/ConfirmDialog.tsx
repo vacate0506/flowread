@@ -1,5 +1,5 @@
 import { AlertTriangle } from 'lucide-react'
-import { cn } from '../../lib/utils'
+import { cn } from '../../lib/cn'
 import { Button } from './Button'
 import { Modal } from './Modal'
 
@@ -51,7 +51,7 @@ export function ConfirmDialog({
             danger ? 'bg-danger-soft text-danger' : 'bg-accent-soft text-accent',
           )}
         >
-          <AlertTriangle size={16} />
+          <AlertTriangle size={16} strokeWidth={1.5} />
         </span>
         <p className="pt-1 text-sm leading-relaxed text-muted">{message}</p>
       </div>

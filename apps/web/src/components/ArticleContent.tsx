@@ -1,19 +1,26 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useAppStore } from '../lib/store'
-import { applyTranslations, imageProxyUrl, prepareArticleHtml } from '../lib/utils'
+import { applyTranslations, imageProxyUrl, prepareArticleHtml, type PreparedHtml } from '../lib/utils'
 
 interface ArticleContentProps {
   articleId: string
-  html: string
+  html?: string
+  prepared?: PreparedHtml
   translationBlocks?: Record<string, string>
   translationMode: 'bilingual' | 'translated'
 }
 
-export function ArticleContent({ articleId, html, translationBlocks, translationMode }: ArticleContentProps) {
+export function ArticleContent({
+  articleId,
+  html,
+  prepared: preparedProp,
+  translationBlocks,
+  translationMode,
+}: ArticleContentProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const apiBase = useAppStore((state) => state.settings.apiBase)
   const fontSize = useAppStore((state) => state.settings.fontSize)
-  const prepared = useMemo(() => prepareArticleHtml(html), [html])
+  const prepared = useMemo(() => preparedProp ?? prepareArticleHtml(html ?? ''), [preparedProp, html])
 
   useEffect(() => {
     const container = containerRef.current

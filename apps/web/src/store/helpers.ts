@@ -10,6 +10,7 @@ import {
 import { getRepository } from '../lib/repository'
 import * as api from '../lib/api'
 import { proxyForFeed } from '../lib/proxy'
+import { t } from '../lib/i18n'
 import { getPlatform } from '../platform'
 
 export const MAX_ARTICLES_PER_FEED = 400
@@ -151,7 +152,13 @@ export async function pruneFeed(feedId: string): Promise<string[]> {
   const sorted = [...all].sort((a, b) => articleTime(b) - articleTime(a))
   const keep = new Set(sorted.slice(0, MAX_ARTICLES_PER_FEED).map((article) => article.id))
   const remove = all
-    .filter((article) => !keep.has(article.id) && !article.starred && !article.aiSummary)
+    .filter(
+      (article) =>
+        !keep.has(article.id) &&
+        !article.starred &&
+        !article.aiSummary &&
+        !(article.aiSummaries && Object.keys(article.aiSummaries).length > 0),
+    )
     .map((article) => article.id)
   if (remove.length > 0) await repository.deleteArticles(remove)
   return remove
@@ -181,7 +188,7 @@ export async function refreshOne(
     await repository.putFeed(updated)
     return { feed: updated, articles: [], newCount: 0, removed: [] }
   }
-  if (!result.feed) throw new Error(result.error ?? '无法解析订阅源')
+  if (!result.feed) throw new Error(result.error ?? t('add.fail'))
 
   const parsed = result.feed
   const mapped = mapItems(feed.id, parsed.items)
@@ -207,6 +214,7 @@ export async function refreshOne(
         starred: existing.starred,
         savedAt: existing.savedAt,
         ...(existing.aiSummary ? { aiSummary: existing.aiSummary } : {}),
+        ...(existing.aiSummaries ? { aiSummaries: existing.aiSummaries } : {}),
         ...(existing.translations ? { translations: existing.translations } : {}),
         ...(existing.extractedHtml ? { extractedHtml: existing.extractedHtml } : {}),
         ...(existing.extractedAt ? { extractedAt: existing.extractedAt } : {}),
